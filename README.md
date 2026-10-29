@@ -30,7 +30,7 @@ On a phone, replace `127.0.0.1` in the URL with your computer's LAN IP
 (for example `http://192.168.1.20:54321`), otherwise the phone cannot reach Supabase.
 Then scan the QR code from `npm start` with Expo Go.
 
-Only the anon key belongs in `.env`. Never put the service_role key in the app.
+Only the anon key belongs in `.env`. Never put the secret (privileged) key in the app.
 
 ## Useful scripts
 

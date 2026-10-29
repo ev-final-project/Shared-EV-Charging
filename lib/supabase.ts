@@ -10,7 +10,7 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
-// Single shared client. Uses the anon key only; never put a service_role key in the app.
+// Single shared client. Uses the anon key only; never put a privileged (secret) key in the app.
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     storage: AsyncStorage,
