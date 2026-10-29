@@ -3,7 +3,7 @@
 A peer-to-peer EV charger sharing mobile app (university final project).
 Private charger owners (hosts) share their chargers with nearby drivers.
 
-- Client: Expo (React Native) + Expo Router + TypeScript, Hebrew UI
+- Client: Expo (React Native) + Expo Router + TypeScript, English UI
 - Backend: Supabase (Postgres, Auth, RLS), run locally with the Supabase CLI
 
 Current status: phase 1 (auth and `profiles` table).

@@ -22,7 +22,7 @@ export default function SignInScreen() {
     <View style={styles.container}>
       <TextInput
         style={styles.input}
-        placeholder="אימייל"
+        placeholder="Email"
         autoCapitalize="none"
         keyboardType="email-address"
         value={email}
@@ -30,15 +30,15 @@ export default function SignInScreen() {
       />
       <TextInput
         style={styles.input}
-        placeholder="סיסמה"
+        placeholder="Password"
         secureTextEntry
         value={password}
         onChangeText={setPassword}
       />
       {error && <Text style={styles.error}>{error}</Text>}
-      <Button title="התחברות" onPress={onSubmit} disabled={loading} />
+      <Button title="Sign in" onPress={onSubmit} disabled={loading} />
       <Link href="/sign-up" style={styles.link}>
-        אין לך חשבון? להרשמה
+        No account? Sign up
       </Link>
     </View>
   );

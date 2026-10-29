@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 export default function FindScreen() {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>חיפוש עמדת טעינה</Text>
+      <Text style={styles.title}>Find a charger</Text>
     </View>
   );
 }

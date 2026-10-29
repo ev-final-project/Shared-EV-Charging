@@ -26,10 +26,10 @@ export default function SignUpScreen() {
 
   return (
     <View style={styles.container}>
-      <TextInput style={styles.input} placeholder="שם מלא" value={fullName} onChangeText={setFullName} />
+      <TextInput style={styles.input} placeholder="Full name" value={fullName} onChangeText={setFullName} />
       <TextInput
         style={styles.input}
-        placeholder="אימייל"
+        placeholder="Email"
         autoCapitalize="none"
         keyboardType="email-address"
         value={email}
@@ -37,15 +37,15 @@ export default function SignUpScreen() {
       />
       <TextInput
         style={styles.input}
-        placeholder="סיסמה"
+        placeholder="Password"
         secureTextEntry
         value={password}
         onChangeText={setPassword}
       />
       {error && <Text style={styles.error}>{error}</Text>}
-      <Button title="הרשמה" onPress={onSubmit} disabled={loading} />
+      <Button title="Sign up" onPress={onSubmit} disabled={loading} />
       <Link href="/sign-in" style={styles.link}>
-        כבר יש לך חשבון? להתחברות
+        Already have an account? Sign in
       </Link>
     </View>
   );

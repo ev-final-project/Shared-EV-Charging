@@ -5,8 +5,8 @@ import { supabase } from '@/lib/supabase';
 export default function ProfileScreen() {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>הפרופיל שלי</Text>
-      <Button title="התנתקות" onPress={() => supabase.auth.signOut()} />
+      <Text style={styles.title}>My profile</Text>
+      <Button title="Sign out" onPress={() => supabase.auth.signOut()} />
     </View>
   );
 }
