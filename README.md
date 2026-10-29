@@ -45,3 +45,5 @@ app/(tabs)/     placeholder tabs (Find, My profile)
 lib/supabase.ts Supabase client
 supabase/       local config, migrations, seed
 ```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design and phase plan.
