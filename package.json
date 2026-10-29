@@ -31,7 +31,9 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "typecheck": "tsc --noEmit",
+    "db:reset": "npx supabase db reset"
   },
   "private": true
 }
