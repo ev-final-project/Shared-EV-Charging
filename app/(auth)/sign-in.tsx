@@ -46,7 +46,7 @@ export default function SignInScreen() {
 
 export const styles = StyleSheet.create({
   container: { flex: 1, padding: 24, gap: 12, justifyContent: 'center' },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 6, padding: 10, textAlign: 'right' },
+  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 6, padding: 10 },
   error: { color: 'red' },
   link: { color: '#2f95dc', textAlign: 'center', marginTop: 8 },
 });
