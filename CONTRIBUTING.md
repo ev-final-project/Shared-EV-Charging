@@ -22,6 +22,22 @@ git checkout main && git pull && git checkout -b stage-2/a-add-station
 
 Short, one change each: `feat: add station form`, `fix: price rounding`, `docs: update workplan`.
 
+Each person commits from their own computer with their own Git identity, so GitHub shows who
+built what:
+
+```bash
+git config user.name "Your Name" && git config user.email "you@example.com"
+```
+
+When you work on something together (one keyboard), the one committing adds the other as co-author
+on the last line of the message:
+
+```
+feat: add booking approval
+
+Co-authored-by: Partner Name <partner@example.com>
+```
+
 ## Database changes
 
 - Only the stage's DB owner (see WORKPLAN) writes migrations.
