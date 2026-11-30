@@ -46,4 +46,4 @@ lib/supabase.ts Supabase client
 supabase/       local config, migrations, seed
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design and phase plan.
+See [docs/WORKPLAN.md](docs/WORKPLAN.md) for the staged plan, [docs/USER_STORIES.md](docs/USER_STORIES.md) for the stories, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design and [CONTRIBUTING.md](CONTRIBUTING.md) for how we work.

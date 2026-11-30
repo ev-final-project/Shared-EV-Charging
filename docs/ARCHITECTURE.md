@@ -1,7 +1,7 @@
 # Architecture
 
 Peer-to-peer EV charger sharing app. Hosts list private chargers; drivers find and book them.
-This document is the reference for phases 2-9. Anything marked **Decision** is a default that
+**The build order now lives in [WORKPLAN.md](WORKPLAN.md)** (stages from [USER_STORIES.md](USER_STORIES.md)); the phase table below is the original plan. This document is the design reference. Anything marked **Decision** is a default that
 can be changed before the phase that needs it.
 
 ## 1. System overview
