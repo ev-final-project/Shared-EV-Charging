@@ -1,6 +1,6 @@
 # Work plan
 
-Staged plan for building EV Charging Sharing from the user stories (US-01 … US-88).
+Staged plan for building EV Charging Sharing from the user stories (US-01 … US-95, see [USER_STORIES.md](USER_STORIES.md)).
 Two people: **A = Shahar**, **B = partner**. One stage at a time; every stage ends with
 something working on the live site (https://shared-ev-charging.vercel.app).
 
@@ -23,8 +23,9 @@ Update this table in the PR that finishes a stage.
 | 7 | Charging session | ⬜ |
 | 8 | Reviews and reports | ⬜ |
 | 9 | Notifications | ⬜ |
-| 10 | Admin | ⬜ |
-| 11 | Polish, tests, submission | ⬜ |
+| 10 | Messaging | ⬜ |
+| 11 | Admin | ⬜ |
+| 12 | Polish, tests, submission | ⬜ |
 
 Already done before this plan: US-01 sign up, US-02 log in, US-06 log out, `profiles` table, web deploy.
 
@@ -157,7 +158,20 @@ Stories: US-73 … US-79
 
 DB: `notifications` (user_id, type, booking_id, read_at). In-app only; push notifications are out of scope.
 
-## Stage 10: Admin
+## Stage 10: Messaging
+
+Stories: US-89 … US-95
+
+| | A (DB) | B |
+|---|---|---|
+| Owns | `supabase/`, `app/messages/[id]*`, `lib/messages.ts` | `app/messages/index*`, Contact Host buttons in `app/station/[id]*` and `app/booking/[id]*` |
+| Builds | Conversation screen with live messages via Supabase Realtime (US-90), booking card on top (US-92), read state (US-93) | Messages list with unread counts (US-91), Contact Host entry points (US-89), new-message notification (US-94), report message (US-95) |
+
+DB: `conversations` (driver_id, host_id, booking_id, unique per booking), `messages`
+(conversation_id, sender_id, body, read_at). RLS: only the two participants can read or write.
+Realtime enabled on `messages`. Notifications and reports reuse the stage 8–9 tables.
+
+## Stage 11: Admin
 
 Stories: US-80 … US-88
 
@@ -169,7 +183,7 @@ Stories: US-80 … US-88
 DB: `profiles.role` (`user|admin`), `profiles.suspended_at`, `station_warnings`; admin-only RLS
 via `is_admin()` helper.
 
-## Stage 11: Polish, tests, submission
+## Stage 12: Polish, tests, submission
 
 | | A | B |
 |---|---|---|

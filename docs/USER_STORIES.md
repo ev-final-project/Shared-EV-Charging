@@ -107,3 +107,12 @@ IDs are permanent: add new stories at the end with the next free number. Stage p
 - US-86 Warn a station owner.
 - US-87 Suspend a station.
 - US-88 Reactivate a suspended station.
+
+## 10. Messaging
+- US-89 Contact Host from a station page or booking opens a conversation with the host.
+- US-90 Send a message; it appears instantly for the other side.
+- US-91 Messages screen: all conversations, last message, unread count.
+- US-92 Each conversation is linked to a booking, shown as a card at the top.
+- US-93 Messages show as read once the other side opened them.
+- US-94 Notification on a new message.
+- US-95 Report an inappropriate message.
