@@ -1,7 +1,6 @@
 # Work plan
 
-Staged plan for building EV Charging Sharing from the user stories (US-01 … US-88).
-US-01 … US-95 (see [USER_STORIES.md](USER_STORIES.md)).
+Staged plan for building EV Charging Sharing from the user stories (US-01 … US-95, see [USER_STORIES.md](USER_STORIES.md)).
 Two people: **A = Shahar**, **B = partner**. One stage at a time; every stage ends with
 something working on the live site (https://shared-ev-charging.vercel.app).
 
