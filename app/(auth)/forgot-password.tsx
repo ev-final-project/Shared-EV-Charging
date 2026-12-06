@@ -24,9 +24,9 @@ export default function ForgotPasswordScreen() {
   }
 
   return (
-    <FormScreen title="Reset password" subtitle="We will email you a link to choose a new one">
+    <FormScreen title="איפוס סיסמה" subtitle="נשלח לכם קישור לבחירת סיסמה חדשה">
       <Field
-        label="Email"
+        label="אימייל"
         placeholder="you@example.com"
         autoCapitalize="none"
         autoComplete="email"
@@ -36,10 +36,10 @@ export default function ForgotPasswordScreen() {
         onSubmitEditing={onSubmit}
       />
       <Message text={error} />
-      <Message kind="success" text={sent ? 'If this email has an account, a reset link is on its way.' : null} />
-      <PrimaryButton title="Send reset link" onPress={onSubmit} loading={loading} />
+      <Message kind="success" text={sent ? 'אם לאימייל הזה יש חשבון, קישור לאיפוס בדרך אליכם.' : null} />
+      <PrimaryButton title="שליחת קישור לאיפוס" onPress={onSubmit} loading={loading} />
       <Link href="/sign-in" style={styles.link}>
-        Back to sign in
+        חזרה להתחברות
       </Link>
     </FormScreen>
   );

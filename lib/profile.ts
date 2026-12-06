@@ -12,7 +12,7 @@ export type ProfileUpdate = Partial<Pick<Profile, 'full_name' | 'avatar_url' | '
 
 async function myId(): Promise<string> {
   const { data } = await supabase.auth.getUser();
-  if (!data.user) throw new Error('Not signed in.');
+  if (!data.user) throw new Error('לא מחוברים.');
   return data.user.id;
 }
 

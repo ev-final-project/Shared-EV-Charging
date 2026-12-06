@@ -1,197 +1,209 @@
-# Work plan
+<div dir="rtl">
 
-Staged plan for building EV Charging Sharing from the user stories (US-01 … US-95, see [USER_STORIES.md](USER_STORIES.md)).
-Two people: **A = Shahar**, **B = partner**. One stage at a time; every stage ends with
-something working on the live site (https://shared-ev-charging.vercel.app).
+# תוכנית עבודה
 
-How we work (branches, PRs, migrations, adding stories): see [CONTRIBUTING.md](../CONTRIBUTING.md).
-System design: see [ARCHITECTURE.md](ARCHITECTURE.md).
+תוכנית בשלבים לבניית אפליקציית שיתוף עמדות הטעינה מתוך סיפורי המשתמש (US-01 … US-95, ראו [USER_STORIES.md](USER_STORIES.md)).
+שני אנשים: **A = שחר**, **B = יגל**. עובדים על שלב אחד בכל פעם. כל שלב מסתיים
+במשהו שעובד באתר החי (https://shared-ev-charging.vercel.app).
 
-## Status
+איך עובדים (ענפים, PR, מיגרציות, הוספת סיפורים): ראו [CONTRIBUTING.md](../CONTRIBUTING.md).
+תכנון המערכת: ראו [ARCHITECTURE.md](ARCHITECTURE.md).
 
-Update this table in the PR that finishes a stage.
+## סטטוס
 
-| Stage | Name | Status |
+מעדכנים את הטבלה הזו ב-PR שמסיים שלב.
+
+| שלב | שם | סטטוס |
 |---|---|---|
-| 0 | Team setup | ⏳ invite B, both sign up |
-| 1 | Account and modes | ⏳ A: in PR `stage-1/a-account` |
-| 2 | Host: stations | ⬜ |
-| 3 | Host: availability | ⬜ |
-| 4 | Driver: search and map | ⬜ |
-| 5 | Station details | ⬜ |
-| 6 | Booking requests and approval | ⬜ |
-| 7 | Charging session | ⬜ |
-| 8 | Reviews and reports | ⬜ |
-| 9 | Notifications | ⬜ |
-| 10 | Messaging | ⬜ |
-| 11 | Admin | ⬜ |
-| 12 | Polish, tests, submission | ⬜ |
+| 0 | הקמת הצוות | ✅ |
+| 1 | חשבון ומצבים (נהג/מארח) | ✅ |
+| — | משימת המנחה: עמדות ממשלתיות בבאר שבע לפי רדיוס | ✅ |
+| 2 | מארח: עמדות | ⬜ |
+| 3 | מארח: זמינות | ⬜ |
+| 4 | נהג: חיפוש ומפה | ⬜ |
+| 5 | פרטי עמדה | ⬜ |
+| 6 | בקשות הזמנה ואישור | ⬜ |
+| 7 | סשן טעינה | ⬜ |
+| 8 | דירוגים ודיווחים | ⬜ |
+| 9 | התראות | ⬜ |
+| 10 | הודעות | ⬜ |
+| 11 | ניהול (אדמין) | ⬜ |
+| 12 | ליטוש, בדיקות, הגשה | ⬜ |
 
-Already done before this plan: US-01 sign up, US-02 log in, US-06 log out, `profiles` table, web deploy.
+בוצע עוד לפני התוכנית: US-01 הרשמה, US-02 התחברות, US-06 התנתקות, טבלת `profiles`, פריסה לווב.
 
-## Rules for every stage
+## כללים לכל שלב
 
-1. **Split by folder, not by file.** A and B each own different folders in a stage, so their
-   branches don't conflict. The split is listed per stage.
-2. **One database owner per stage.** Only the person marked "DB" writes migrations in that stage.
-   The other person codes against the agreed table shape written in the stage section.
-3. **Agree on the shape first.** Day 1 of each stage: both read the stage section, the DB owner
-   pushes the migration, then both build screens.
-4. **Done means:** all stage stories work on the live site, `npm run typecheck` passes, and the
-   status table above is updated.
+1. **מחלקים לפי תיקיות, לא לפי קבצים.** בכל שלב ל-A ול-B יש תיקיות שונות, כך שהענפים שלהם
+   לא מתנגשים. החלוקה מופיעה בכל שלב.
+2. **אחראי מסד נתונים אחד לכל שלב.** רק מי שמסומן "DB" כותב מיגרציות באותו שלב.
+   השני כותב קוד לפי מבנה הטבלאות שסוכם ומופיע בסעיף של השלב.
+3. **קודם מסכמים את המבנה.** ביום הראשון של כל שלב שניהם קוראים את סעיף השלב, אחראי ה-DB
+   דוחף את המיגרציה, ואז שניהם בונים מסכים.
+4. **"גמור" זה:** כל הסיפורים של השלב עובדים באתר החי, `npm run typecheck` עובר,
+   וטבלת הסטטוס למעלה מעודכנת.
 
-## Stage 0: Team setup
+## שלב 0: הקמת הצוות
 
-Goal: both people can run, change and deploy the app.
+מטרה: שניכם יכולים להריץ, לשנות ולפרוס את האפליקציה.
 
-| Who | Task |
+| מי | משימה |
 |---|---|
-| A | Merge `web/vercel` + `docs/*` into `main`; set Vercel production branch to `main` |
-| A | Invite B to GitHub repo, Supabase org and Vercel project |
-| A | In Supabase: turn off **Confirm email**; set Site URL to the Vercel URL |
-| B | Clone, `npm install`, copy `.env.example` → `.env` with the cloud values, `npm run web` |
-| Both | Each creates one test user on the live site; read this file and CONTRIBUTING.md |
+| A | למזג את `web/vercel` ו-`docs/*` ל-`main`; להגדיר ב-Vercel את `main` כענף הייצור |
+| A | להזמין את B לריפו ב-GitHub, לארגון ב-Supabase ולפרויקט ב-Vercel |
+| A | ב-Supabase: לכבות **Confirm email**; להגדיר Site URL לכתובת של Vercel |
+| B | לעשות clone, ‏`npm install`, להעתיק `.env.example` ל-`.env` עם ערכי הענן, `npm run web` |
+| שניהם | כל אחד יוצר משתמש בדיקה באתר החי; לקרוא את הקובץ הזה ואת CONTRIBUTING.md |
 
-## Stage 1: Account and modes
+## שלב 1: חשבון ומצבים
 
-Stories: US-03, US-04, US-05, US-07, US-09, US-11, US-12, US-13, US-14
-
-| | A (DB) | B |
-|---|---|---|
-| Owns | `app/(auth)/`, `app/profile/`, `supabase/` | `app/_layout.tsx`, `app/(driver)/`, `app/(host)/`, `lib/mode.ts` |
-| Builds | Forgot password (US-03), edit profile (US-04), avatar upload to Storage bucket `avatars` (US-05) | Driver/Host mode switch: two tab groups, mode saved in storage and restored on open (US-07, 09, 11–14) |
-
-DB: `profiles` gets `phone text`, `is_host boolean default false`. Storage bucket `avatars`
-(public read, owner write).
-
-## Stage 2: Host: stations
-
-Stories: US-08, US-44, US-45, US-46, US-47, US-48, US-50, US-51, US-52, US-53, US-56, US-57
+סיפורים: US-03, US-04, US-05, US-07, US-09, US-11, US-12, US-13, US-14
 
 | | A (DB) | B |
 |---|---|---|
-| Owns | `supabase/`, `app/(host)/stations/new*`, `components/MapPicker*` | `app/(host)/stations/index*`, `app/(host)/stations/[id]*` |
-| Builds | "Become a host" (US-08), add-station form with map picker and photos (US-44–48), publish (US-50) | My Stations list (US-51), management page (US-52), edit (US-53), deactivate/activate (US-56, 57) |
+| אחריות | `app/(auth)/`, `app/profile/`, `supabase/` | `app/_layout.tsx`, `app/(driver)/`, `app/(host)/`, `lib/mode.ts` |
+| בונה | שכחתי סיסמה (US-03), עריכת פרופיל (US-04), העלאת תמונת פרופיל לבאקט `avatars` (US-05) | מעבר בין מצב נהג למצב מארח: שתי קבוצות טאבים, המצב נשמר ומשוחזר בפתיחה (US-07, 09, 11–14) |
 
-DB: `stations` (host_id, name, description, address, location geography, connector_type,
-power_kw, price_per_hour, status `draft|active|inactive|suspended`), `station_photos`,
-Storage bucket `station-photos`. RLS: everyone reads `active`, host manages own.
+DB: ל-`profiles` נוספים `phone text`, ‏`is_host boolean default false`. באקט אחסון `avatars`
+(קריאה ציבורית, כתיבה רק לבעלים).
 
-## Stage 3: Host: availability
+## משימת המנחה: עמדות טעינה ממשלתיות
 
-Stories: US-49, US-54, US-55
+- נתוני משרד התחבורה (data.gov.il, קובץ SHP) סוננו לבאר שבע ונטענו לטבלה `public_stations` במסד הנתונים (לא בקוד).
+- הפונקציה `nearby_public_stations(lat, lng, radius_km)` מחזירה עמדות לפי קרבה.
+- מסך החיפוש מציג את העמדות לפי המיקום של המשתמש, ברדיוס 5, 10 או 20 ק״מ.
+- טעינה מחדש של הנתונים: `python3 scripts/import-gov-stations.py <zip>` ואז `npx supabase db push --remote`.
+
+## שלב 2: מארח: עמדות
+
+סיפורים: US-08, US-44, US-45, US-46, US-47, US-48, US-50, US-51, US-52, US-53, US-56, US-57
+
+| | A (DB) | B |
+|---|---|---|
+| אחריות | `supabase/`, `app/(host)/stations/new*`, `components/MapPicker*` | `app/(host)/stations/index*`, `app/(host)/stations/[id]*` |
+| בונה | "להפוך למארח" (US-08), טופס הוספת עמדה עם בחירה על מפה ותמונות (US-44–48), פרסום (US-50) | רשימת העמדות שלי (US-51), עמוד ניהול (US-52), עריכה (US-53), השבתה/הפעלה (US-56, 57) |
+
+DB: ‏`stations` (host_id, name, description, address, location geography, connector_type,
+power_kw, price_per_hour, status `draft|active|inactive|suspended`), ‏`station_photos`,
+באקט `station-photos`. RLS: כולם קוראים עמדות `active`, המארח מנהל את שלו.
+
+## שלב 3: מארח: זמינות
+
+סיפורים: US-49, US-54, US-55
 
 | | A | B (DB) |
 |---|---|---|
-| Owns | `app/(host)/stations/[id]/availability*` | `supabase/`, `lib/availability.ts` |
-| Builds | Weekly schedule editor (US-49, 54) and block-dates UI (US-55) | Tables + a `get_free_slots(station_id, date)` function used by stages 4–6 |
+| אחריות | `app/(host)/stations/[id]/availability*` | `supabase/`, `lib/availability.ts` |
+| בונה | עורך לוח זמנים שבועי (US-49, 54) וחסימת תאריכים (US-55) | טבלאות ופונקציה `get_free_slots(station_id, date)` שמשמשת בשלבים 4–6 |
 
-DB: `availability_rules` (station_id, weekday, start_time, end_time), `availability_blocks`
+DB: ‏`availability_rules` (station_id, weekday, start_time, end_time), ‏`availability_blocks`
 (station_id, period tstzrange).
 
-## Stage 4: Driver: search and map
+## שלב 4: נהג: חיפוש ומפה
 
-Stories: US-15 … US-25
+סיפורים: US-15 … US-25
 
 | | A (DB) | B |
 |---|---|---|
-| Owns | `supabase/`, `app/(driver)/index*`, `components/SearchBar*`, `components/Filters*` | `app/(driver)/map*`, `components/StationCard*`, `components/StationMap*` |
-| Builds | Search bar Where/When/time (US-15–18), `search_stations` RPC, list results + filters (US-19–21, 25) | Station cards (US-20), map view with OSM tiles, list/map toggle, search-as-you-move (US-22–24) |
+| אחריות | `supabase/`, `app/(driver)/index*`, `components/SearchBar*`, `components/Filters*` | `app/(driver)/map*`, `components/StationCard*`, `components/StationMap*` |
+| בונה | שורת חיפוש איפה/מתי/שעה (US-15–18), ‏RPC ‏`search_stations`, רשימת תוצאות ומסננים (US-19–21, 25) | כרטיסי עמדה (US-20), תצוגת מפה עם OSM, מעבר רשימה/מפה, חיפוש תוך כדי הזזת המפה (US-22–24) |
 
-DB: RPC `search_stations(lat, lng, radius_km, start, end, connector, min_power, max_price)`.
+DB: ‏RPC ‏`search_stations(lat, lng, radius_km, start, end, connector, min_power, max_price)`.
 
-## Stage 5: Station details
+## שלב 5: פרטי עמדה
 
-Stories: US-26, US-27, US-28 (and the rating/host slots for US-69, US-70 as placeholders)
+סיפורים: US-26, US-27, US-28 (ומקום שמור לדירוג ולמארח של US-69, US-70)
 
 | | A | B |
 |---|---|---|
-| Owns | `app/station/[id]*` | `components/SlotPicker*`, `components/HostCard*` |
-| Builds | Details page with photos, info, approximate map (US-26, 28) | Available slots for a chosen date using `get_free_slots` (US-27), host card placeholder |
+| אחריות | `app/station/[id]*` | `components/SlotPicker*`, `components/HostCard*` |
+| בונה | עמוד פרטים עם תמונות, מידע ומפה משוערת (US-26, 28) | שעות פנויות לתאריך שנבחר בעזרת `get_free_slots` (US-27), כרטיס מארח זמני |
 
-DB: none (uses stage 2–3 tables).
+DB: אין (משתמשים בטבלאות של שלבים 2–3).
 
-## Stage 6: Booking requests and approval
+## שלב 6: בקשות הזמנה ואישור
 
-Stories: US-29 … US-37, US-58 … US-63, US-65
+סיפורים: US-29 … US-37, US-58 … US-63, US-65
 
 | | A (DB) | B |
 |---|---|---|
-| Owns | `supabase/`, `app/station/[id]/book*`, `app/(driver)/bookings*` | `app/(host)/requests*`, `app/(host)/bookings*` |
-| Builds | Pick slot + price preview (US-29, 30), `create_booking` RPC, confirmation (US-31, 32), My Bookings: status, upcoming, history, details, cancel (US-33–37) | Booking requests list + details, approve/reject (US-58–61), upcoming/previous station bookings (US-62, 63), host cancel (US-65) |
+| אחריות | `supabase/`, `app/station/[id]/book*`, `app/(driver)/bookings*` | `app/(host)/requests*`, `app/(host)/bookings*` |
+| בונה | בחירת שעה ותצוגת מחיר (US-29, 30), ‏RPC ‏`create_booking`, אישור (US-31, 32), ההזמנות שלי: סטטוס, קרובות, היסטוריה, פרטים, ביטול (US-33–37) | רשימת בקשות ופרטים, אישור/דחייה (US-58–61), הזמנות קרובות/קודמות לעמדה (US-62, 63), ביטול על ידי המארח (US-65) |
 
-DB: `bookings` (station_id, driver_id, period tstzrange, total_price, status
-`pending|approved|rejected|cancelled|active|completed`), GiST exclusion on approved/active
-overlaps. RPCs `create_booking`, `respond_booking`, `cancel_booking`. Price computed on the server.
+DB: ‏`bookings` (station_id, driver_id, period tstzrange, total_price, status
+`pending|approved|rejected|cancelled|active|completed`), אילוץ GiST נגד חפיפה של הזמנות approved/active.
+‏RPC: ‏`create_booking`, ‏`respond_booking`, ‏`cancel_booking`. המחיר מחושב בשרת.
 
-## Stage 7: Charging session
+## שלב 7: סשן טעינה
 
-Stories: US-38 … US-43, US-64
+סיפורים: US-38 … US-43, US-64
 
 | | A | B (DB) |
 |---|---|---|
-| Owns | `app/booking/[id]*` (driver side) | `supabase/`, `app/(host)/stations/[id]/sessions*` |
-| Builds | Navigate link (US-38), I've arrived / Start / Finish buttons, active view, summary (US-39–43) | Status transitions RPC `update_session`, host view of active sessions (US-64) |
+| אחריות | `app/booking/[id]*` (צד הנהג) | `supabase/`, `app/(host)/stations/[id]/sessions*` |
+| בונה | קישור ניווט (US-38), כפתורי הגעתי / התחלה / סיום, תצוגה פעילה, סיכום (US-39–43) | ‏RPC ‏`update_session` למעברי סטטוס, תצוגת המארח לסשנים פעילים (US-64) |
 
-DB: `bookings` gets `arrived_at`, `started_at`, `finished_at`.
+DB: ל-`bookings` נוספים `arrived_at`, ‏`started_at`, ‏`finished_at`.
 
-## Stage 8: Reviews and reports
+## שלב 8: דירוגים ודיווחים
 
-Stories: US-66 … US-72
+סיפורים: US-66 … US-72
 
 | | A (DB) | B |
 |---|---|---|
-| Owns | `supabase/`, `app/booking/[id]/review*` | `app/station/[id]/reviews*`, `app/host/[id]*`, `components/ReportForm*` |
-| Builds | Rating + review form, allowed only for completed bookings (US-66–68) | Reviews on station page + average (US-69), public host profile (US-70), report a problem with reason (US-71, 72) |
+| אחריות | `supabase/`, `app/booking/[id]/review*` | `app/station/[id]/reviews*`, `app/host/[id]*`, `components/ReportForm*` |
+| בונה | טופס דירוג וביקורת, רק להזמנות שהסתיימו (US-66–68) | ביקורות בעמוד העמדה וממוצע (US-69), פרופיל מארח ציבורי (US-70), דיווח על בעיה עם סיבה (US-71, 72) |
 
-DB: `reviews` (booking_id unique, rating 1–5, comment), `reports` (reporter_id, station_id,
+DB: ‏`reviews` (booking_id ייחודי, rating 1–5, comment), ‏`reports` (reporter_id, station_id,
 reason enum, description, status `open|reviewing|resolved|dismissed`).
 
-## Stage 9: Notifications
+## שלב 9: התראות
 
-Stories: US-73 … US-79
+סיפורים: US-73 … US-79
 
 | | A | B (DB) |
 |---|---|---|
-| Owns | `app/notifications*`, `components/NotificationBell*` | `supabase/` |
-| Builds | Notifications list, open → booking, mark as read, unread badge (US-73, 79) | `notifications` table + triggers on booking insert/status change (US-74–77), reminder job with pg_cron (US-78) |
+| אחריות | `app/notifications*`, `components/NotificationBell*` | `supabase/` |
+| בונה | רשימת התראות, פתיחה מובילה להזמנה, סימון כנקרא, תג לא-נקראו (US-73, 79) | טבלת `notifications` וטריגרים על יצירת הזמנה ושינוי סטטוס (US-74–77), תזכורות עם pg_cron (US-78) |
 
-DB: `notifications` (user_id, type, booking_id, read_at). In-app only; push notifications are out of scope.
+DB: ‏`notifications` (user_id, type, booking_id, read_at). רק בתוך האפליקציה; התראות פוש לא בתכולה.
 
-## Stage 10: Messaging
+## שלב 10: הודעות
 
-Stories: US-89 … US-95
-
-| | A (DB) | B |
-|---|---|---|
-| Owns | `supabase/`, `app/messages/[id]*`, `lib/messages.ts` | `app/messages/index*`, Contact Host buttons in `app/station/[id]*` and `app/booking/[id]*` |
-| Builds | Conversation screen with live messages via Supabase Realtime (US-90), booking card on top (US-92), read state (US-93) | Messages list with unread counts (US-91), Contact Host entry points (US-89), new-message notification (US-94), report message (US-95) |
-
-DB: `conversations` (driver_id, host_id, booking_id, unique per booking), `messages`
-(conversation_id, sender_id, body, read_at). RLS: only the two participants can read or write.
-Realtime enabled on `messages`. Notifications and reports reuse the stage 8–9 tables.
-
-## Stage 11: Admin
-
-Stories: US-80 … US-88
+סיפורים: US-89 … US-95
 
 | | A (DB) | B |
 |---|---|---|
-| Owns | `supabase/`, `app/admin/index*`, `app/admin/users*` | `app/admin/stations*`, `app/admin/reports*` |
-| Builds | Admin role + dashboard counts (US-80), users list/details/suspend (US-81–83) | Stations list (US-84), reports review (US-85), warn/suspend/reactivate station (US-86–88) |
+| אחריות | `supabase/`, `app/messages/[id]*`, `lib/messages.ts` | `app/messages/index*`, כפתורי "צור קשר עם המארח" ב-`app/station/[id]*` וב-`app/booking/[id]*` |
+| בונה | מסך שיחה עם הודעות חיות דרך Supabase Realtime (US-90), כרטיס הזמנה למעלה (US-92), סטטוס קריאה (US-93) | רשימת שיחות עם מונה לא-נקראו (US-91), כניסות ל"צור קשר" (US-89), התראה על הודעה חדשה (US-94), דיווח על הודעה (US-95) |
 
-DB: `profiles.role` (`user|admin`), `profiles.suspended_at`, `station_warnings`; admin-only RLS
-via `is_admin()` helper.
+DB: ‏`conversations` (driver_id, host_id, booking_id, ייחודי לכל הזמנה), ‏`messages`
+(conversation_id, sender_id, body, read_at). RLS: רק שני המשתתפים קוראים וכותבים.
+Realtime מופעל על `messages`. התראות ודיווחים משתמשים בטבלאות של שלבים 8–9.
 
-## Stage 12: Polish, tests, submission
+## שלב 11: ניהול (אדמין)
+
+סיפורים: US-80 … US-88
+
+| | A (DB) | B |
+|---|---|---|
+| אחריות | `supabase/`, `app/admin/index*`, `app/admin/users*` | `app/admin/stations*`, `app/admin/reports*` |
+| בונה | תפקיד אדמין ולוח בקרה עם מספרים (US-80), רשימת משתמשים/פרטים/השעיה (US-81–83) | רשימת עמדות (US-84), בדיקת דיווחים (US-85), אזהרה/השעיה/הפעלה מחדש של עמדה (US-86–88) |
+
+DB: ‏`profiles.role` (`user|admin`), ‏`profiles.suspended_at`, ‏`station_warnings`; ‏RLS לאדמין בלבד
+דרך הפונקציה `is_admin()`.
+
+## שלב 12: ליטוש, בדיקות, הגשה
 
 | | A | B |
 |---|---|---|
-| Builds | Seed data for demo, database tests for RLS and booking overlap | UI pass on phone sizes, README and demo script, final deploy |
+| בונה | נתוני דמו, בדיקות מסד נתונים ל-RLS ולחפיפת הזמנות | מעבר עיצוב על גדלי טלפון, README ותסריט הדגמה, פריסה סופית |
 
-## Not in the user stories (decide later)
+## לא בסיפורי המשתמש (נחליט בהמשך)
 
-- Payment (the old architecture had a simulated payment step; no story asks for it).
-- Identity verification and `trust_features` toggles (from the original research idea).
+- תשלום (בארכיטקטורה הישנה היה שלב תשלום מדומה; אף סיפור לא מבקש אותו).
+- אימות זהות ומתגי `trust_features` (מרעיון המחקר המקורי).
 
-Add them as new stories when decided; see "Adding or changing stories" in CONTRIBUTING.md.
+כשמחליטים, מוסיפים אותם כסיפורים חדשים; ראו "Adding or changing stories" ב-CONTRIBUTING.md.
+
+</div>

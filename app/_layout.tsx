@@ -1,11 +1,20 @@
 import { Session } from '@supabase/supabase-js';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
+import { I18nManager, Platform } from 'react-native';
 
 import { MODE_GROUP, MODE_HOME, Mode, clearMode, getMode, saveMode } from '@/lib/mode';
 import { supabase } from '@/lib/supabase';
 
 export { ErrorBoundary } from 'expo-router';
+
+// Hebrew UI: right-to-left on native (web: set on <html> below and in +html.tsx). Native applies it after an app restart.
+I18nManager.allowRTL(true);
+I18nManager.forceRTL(true);
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  document.documentElement.dir = 'rtl';
+  document.documentElement.lang = 'he';
+}
 
 export default function RootLayout() {
   const [session, setSession] = useState<Session | null>(null);

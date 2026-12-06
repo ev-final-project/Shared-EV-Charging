@@ -14,7 +14,7 @@ export default function SignInScreen() {
 
   async function onSubmit() {
     const cleanEmail = email.trim().toLowerCase();
-    const invalid = validateEmail(cleanEmail) ?? (password ? null : 'Enter your password.');
+    const invalid = validateEmail(cleanEmail) ?? (password ? null : 'הזינו סיסמה.');
     if (invalid) return setError(invalid);
     setLoading(true);
     setError(null);
@@ -24,10 +24,10 @@ export default function SignInScreen() {
   }
 
   return (
-    <FormScreen title="Welcome back" subtitle="Find a charger nearby or share your own">
-      <Image source={require('@/assets/images/icon.png')} style={logo} accessibilityLabel="Shared EV Charging logo" />
+    <FormScreen title="ברוכים השבים" subtitle="מצאו עמדת טעינה קרובה או שתפו את שלכם">
+      <Image source={require('@/assets/images/icon.png')} style={logo} accessibilityLabel="לוגו שיתוף עמדות טעינה" />
       <Field
-        label="Email"
+        label="אימייל"
         placeholder="you@example.com"
         autoCapitalize="none"
         autoComplete="email"
@@ -36,21 +36,21 @@ export default function SignInScreen() {
         onChangeText={setEmail}
       />
       <Field
-        label="Password"
-        placeholder="Your password"
+        label="סיסמה"
+        placeholder="הסיסמה שלכם"
         secureTextEntry
         autoComplete="current-password"
         value={password}
         onChangeText={setPassword}
         onSubmitEditing={onSubmit}
       />
-      <Link href="/forgot-password" style={[styles.link, { textAlign: 'right' }]}>
-        Forgot password?
+      <Link href="/forgot-password" style={[styles.link, { textAlign: 'left' }]}>
+        שכחתם סיסמה?
       </Link>
       <Message text={error} />
-      <PrimaryButton title="Sign in" onPress={onSubmit} loading={loading} />
+      <PrimaryButton title="התחברות" onPress={onSubmit} loading={loading} />
       <Link href="/sign-up" style={styles.link}>
-        No account? Sign up
+        אין לכם חשבון? הירשמו
       </Link>
     </FormScreen>
   );

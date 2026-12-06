@@ -18,10 +18,10 @@ export default function SignUpScreen() {
     const name = fullName.trim();
     const cleanEmail = email.trim().toLowerCase();
     const invalid =
-      (name ? null : 'Enter your full name.') ??
+      (name ? null : 'הזינו שם מלא.') ??
       validateEmail(cleanEmail) ??
       validatePassword(password) ??
-      (password === confirm ? null : 'Passwords do not match.');
+      (password === confirm ? null : 'הסיסמאות לא תואמות.');
     if (invalid) return setError(invalid);
     setLoading(true);
     setError(null);
@@ -35,10 +35,10 @@ export default function SignUpScreen() {
   }
 
   return (
-    <FormScreen title="Create account" subtitle="One account for driving and hosting">
-      <Field label="Full name" placeholder="Jane Doe" autoComplete="name" value={fullName} onChangeText={setFullName} />
+    <FormScreen title="יצירת חשבון" subtitle="חשבון אחד לנהיגה ולאירוח">
+      <Field label="שם מלא" placeholder="ישראל ישראלי" autoComplete="name" value={fullName} onChangeText={setFullName} />
       <Field
-        label="Email"
+        label="אימייל"
         placeholder="you@example.com"
         autoCapitalize="none"
         autoComplete="email"
@@ -47,16 +47,16 @@ export default function SignUpScreen() {
         onChangeText={setEmail}
       />
       <Field
-        label="Password"
-        placeholder={`At least ${MIN_PASSWORD} characters`}
+        label="סיסמה"
+        placeholder={`לפחות ${MIN_PASSWORD} תווים`}
         secureTextEntry
         autoComplete="new-password"
         value={password}
         onChangeText={setPassword}
       />
       <Field
-        label="Confirm password"
-        placeholder="Repeat password"
+        label="אימות סיסמה"
+        placeholder="הקלידו שוב את הסיסמה"
         secureTextEntry
         autoComplete="new-password"
         value={confirm}
@@ -64,9 +64,9 @@ export default function SignUpScreen() {
         onSubmitEditing={onSubmit}
       />
       <Message text={error} />
-      <PrimaryButton title="Sign up" onPress={onSubmit} loading={loading} />
+      <PrimaryButton title="הרשמה" onPress={onSubmit} loading={loading} />
       <Link href="/sign-in" style={styles.link}>
-        Already have an account? Sign in
+        יש לכם חשבון? התחברו
       </Link>
     </FormScreen>
   );

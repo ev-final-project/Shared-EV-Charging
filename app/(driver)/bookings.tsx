@@ -6,7 +6,7 @@ import { EmptyState, colors } from '@/components/ui';
 export default function MyBookingsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <EmptyState icon={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }} title="No bookings yet" text="Your charging bookings will show here." />
+      <EmptyState icon={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }} title="אין הזמנות עדיין" text="הזמנות הטעינה שלכם יופיעו כאן." />
     </View>
   );
 }

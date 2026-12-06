@@ -159,7 +159,7 @@ export function ListRow({ icon, label, onPress, danger }: { icon: IconName; labe
         <Icon name={icon} size={18} color={danger ? colors.error : colors.primaryDark} />
       </View>
       <Text style={[styles.rowLabel, { color }]}>{label}</Text>
-      {danger ? null : <Icon name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={18} color="#98A2B3" />}
+      {danger ? null : <Icon name={{ ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' }} size={18} color="#98A2B3" />}
     </Pressable>
   );
 }
@@ -182,7 +182,7 @@ export const styles = StyleSheet.create({
   hero: {
     backgroundColor: colors.heroFrom,
     paddingTop: 72,
-    paddingBottom: 72,
+    paddingBottom: 100,
     paddingHorizontal: 24,
     borderBottomLeftRadius: 32,
     borderBottomRightRadius: 32,
