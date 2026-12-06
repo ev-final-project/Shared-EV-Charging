@@ -272,8 +272,8 @@ stateDiagram-v2
 
 | | Local | Cloud |
 |---|---|---|
-| Database | Supabase CLI in Docker | project `leiflissovqamsljrcdy` (West EU) |
-| API URL | `http://<LAN IP>:55321` (54321 is taken on the dev machine) | `https://leiflissovqamsljrcdy.supabase.co` |
+| Database | Supabase CLI in Docker | project `jlpzxstefpgilfxamnzr` (Central EU, Frankfurt) |
+| API URL | `http://<LAN IP>:55321` (54321 is taken on the dev machine) | `https://jlpzxstefpgilfxamnzr.supabase.co` |
 | Schema | `npm run db:reset` | `npx supabase db push` |
 | Email confirmation | off | **Decision pending:** off for the demo |
 
