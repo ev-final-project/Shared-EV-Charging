@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import { Pressable, Text } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 
+import { colors } from '@/components/ui';
 import { switchMode } from '@/lib/mode';
 
 // Driver mode tabs (US-07, US-13).
@@ -9,7 +10,7 @@ export default function DriverLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: '#0F766E',
+        tabBarActiveTintColor: colors.primaryDark,
         headerRight: SwitchButton,
       }}>
       <Tabs.Screen
@@ -30,6 +31,15 @@ export default function DriverLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'My profile',
+          tabBarIcon: ({ color, size }) => (
+            <SymbolView name={{ ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' }} tintColor={color} size={size} />
+          ),
+        }}
+      />
     </Tabs>
   );
 }
@@ -46,10 +56,10 @@ function SwitchButton() {
         paddingVertical: 6,
         borderRadius: 999,
         borderWidth: 1,
-        borderColor: '#14B8A6',
+        borderColor: colors.primary,
         opacity: pressed ? 0.7 : 1,
       })}>
-      <Text style={{ color: '#0F766E', fontSize: 14, fontWeight: '600' }}>Switch to hosting</Text>
+      <Text style={{ color: colors.primaryDark, fontSize: 14, fontWeight: '600' }}>Switch to hosting</Text>
     </Pressable>
   );
 }

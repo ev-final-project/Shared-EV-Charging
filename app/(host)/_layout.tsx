@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import { Pressable, Text } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 
+import { colors } from '@/components/ui';
 import { switchMode } from '@/lib/mode';
 
 // Host mode tabs (US-13).
@@ -9,7 +10,7 @@ export default function HostLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: '#0F766E',
+        tabBarActiveTintColor: colors.primaryDark,
         headerRight: SwitchButton,
       }}>
       <Tabs.Screen
@@ -46,10 +47,10 @@ function SwitchButton() {
         paddingVertical: 6,
         borderRadius: 999,
         borderWidth: 1,
-        borderColor: '#14B8A6',
+        borderColor: colors.primary,
         opacity: pressed ? 0.7 : 1,
       })}>
-      <Text style={{ color: '#0F766E', fontSize: 14, fontWeight: '600' }}>Switch to driving</Text>
+      <Text style={{ color: colors.primaryDark, fontSize: 14, fontWeight: '600' }}>Switch to driving</Text>
     </Pressable>
   );
 }

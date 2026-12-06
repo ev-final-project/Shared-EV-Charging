@@ -4,6 +4,7 @@ import { ScrollView, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Message, PrimaryButton, colors, styles } from '@/components/ui';
+import { switchMode } from '@/lib/mode';
 import { Profile, getMyProfile } from '@/lib/profile';
 import { supabase } from '@/lib/supabase';
 
@@ -29,6 +30,7 @@ export default function ProfileScreen() {
         {profile?.phone ? <Text style={{ color: colors.muted }}>{profile.phone}</Text> : null}
       </View>
       <Message text={error} />
+      <PrimaryButton title="Switch to hosting" onPress={() => switchMode('host')} />
       <PrimaryButton title="Edit profile" onPress={() => router.push('/profile/edit')} />
       <PrimaryButton title="Change password" variant="outline" onPress={() => router.push('/profile/new-password')} />
       <PrimaryButton title="Sign out" variant="outline" onPress={() => supabase.auth.signOut()} />

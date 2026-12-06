@@ -61,8 +61,6 @@ export default function RootLayout() {
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="(driver)" />
       <Stack.Screen name="(host)" />
-      {/* Temporary: profile moves into (driver) once stage-1/a-account is merged. */}
-      <Stack.Screen name="(tabs)" />
     </Stack>
   );
 }
