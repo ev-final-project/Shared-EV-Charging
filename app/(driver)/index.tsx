@@ -47,7 +47,7 @@ export default function FindScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.header}>
-        <Text style={styles.eyebrow}>עמדות ציבוריות · באר שבע</Text>
+        <Text style={styles.eyebrow}>עמדות טעינה</Text>
         <Text style={styles.title}>מצאו עמדת טעינה</Text>
         <View style={styles.chips}>
           {RADII_KM.map((r) => (
