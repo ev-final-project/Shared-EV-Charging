@@ -6,7 +6,7 @@ import { EmptyState, colors } from '@/components/ui';
 export default function MyStationsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <EmptyState icon={{ ios: 'bolt.car', android: 'ev_station', web: 'ev_station' }} title="No stations yet" text="Stations you host will show here." />
+      <EmptyState icon={{ ios: 'bolt.car', android: 'ev_station', web: 'ev_station' }} title="אין עמדות עדיין" text="העמדות שאתם מארחים יופיעו כאן." />
     </View>
   );
 }

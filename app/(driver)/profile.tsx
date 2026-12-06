@@ -30,14 +30,14 @@ export default function ProfileScreen() {
       </View>
       <Message text={error} />
       <View style={s.group}>
-        <ListRow icon={{ ios: 'person.fill', android: 'person', web: 'person' }} label="Edit profile" onPress={() => router.push('/profile/edit')} />
+        <ListRow icon={{ ios: 'person.fill', android: 'person', web: 'person' }} label="עריכת פרופיל" onPress={() => router.push('/profile/edit')} />
         <View style={s.divider} />
-        <ListRow icon={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} label="Change password" onPress={() => router.push('/profile/new-password')} />
+        <ListRow icon={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} label="שינוי סיסמה" onPress={() => router.push('/profile/new-password')} />
       </View>
       <View style={s.group}>
         <ListRow
           icon={{ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }}
-          label="Sign out"
+          label="התנתקות"
           danger
           onPress={() => supabase.auth.signOut()}
         />
@@ -52,5 +52,5 @@ const s = StyleSheet.create({
   name: { fontSize: 24, fontWeight: '800', color: colors.text, marginTop: 10, letterSpacing: -0.4 },
   muted: { color: colors.muted, fontSize: 15 },
   group: { backgroundColor: colors.card, borderRadius: radius.lg, overflow: 'hidden', ...shadow },
-  divider: { height: 1, backgroundColor: colors.border, marginLeft: 64 },
+  divider: { height: 1, backgroundColor: colors.border, marginStart: 64 },
 });

@@ -6,21 +6,21 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const MIN_PASSWORD = 6;
 
 export function validateEmail(email: string): string | null {
-  if (!email) return 'Enter your email.';
-  return EMAIL_RE.test(email) ? null : 'Enter a valid email address.';
+  if (!email) return 'הזינו אימייל.';
+  return EMAIL_RE.test(email) ? null : 'הזינו כתובת אימייל תקינה.';
 }
 
 export function validatePassword(password: string): string | null {
-  return password.length >= MIN_PASSWORD ? null : `Password must be at least ${MIN_PASSWORD} characters.`;
+  return password.length >= MIN_PASSWORD ? null : `הסיסמה חייבת להכיל לפחות ${MIN_PASSWORD} תווים.`;
 }
 
 // Turn Supabase auth errors into short, friendly text.
 export function friendlyAuthError(message: string): string {
   const m = message.toLowerCase();
-  if (m.includes('invalid login credentials')) return 'Wrong email or password.';
-  if (m.includes('already registered')) return 'This email already has an account. Try signing in.';
-  if (m.includes('rate limit') || m.includes('too many')) return 'Too many attempts. Wait a minute and try again.';
-  if (m.includes('failed to fetch') || m.includes('network')) return 'No connection to the server. Check your internet.';
+  if (m.includes('invalid login credentials')) return 'אימייל או סיסמה שגויים.';
+  if (m.includes('already registered')) return 'לאימייל הזה כבר יש חשבון. נסו להתחבר.';
+  if (m.includes('rate limit') || m.includes('too many')) return 'יותר מדי ניסיונות. המתינו דקה ונסו שוב.';
+  if (m.includes('failed to fetch') || m.includes('network')) return 'אין חיבור לשרת. בדקו את האינטרנט.';
   return message;
 }
 

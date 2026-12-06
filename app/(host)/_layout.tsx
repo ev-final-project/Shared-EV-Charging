@@ -22,7 +22,7 @@ export default function HostLayout() {
       <Tabs.Screen
         name="dashboard"
         options={{
-          title: 'Dashboard',
+          title: 'לוח בקרה',
           tabBarIcon: ({ color, size }) => (
             <SymbolView name={{ ios: 'square.grid.2x2', android: 'dashboard', web: 'dashboard' }} tintColor={color} size={size} />
           ),
@@ -31,7 +31,7 @@ export default function HostLayout() {
       <Tabs.Screen
         name="stations/index"
         options={{
-          title: 'My stations',
+          title: 'העמדות שלי',
           tabBarIcon: ({ color, size }) => (
             <SymbolView name={{ ios: 'bolt.car', android: 'ev_station', web: 'ev_station' }} tintColor={color} size={size} />
           ),
@@ -48,7 +48,7 @@ function SwitchButton() {
       accessibilityRole="button"
       onPress={() => switchMode('driver')}
       style={({ pressed }) => ({
-        marginRight: 12,
+        marginEnd: 12,
         paddingHorizontal: 12,
         paddingVertical: 6,
         borderRadius: 999,
@@ -56,7 +56,7 @@ function SwitchButton() {
         borderColor: colors.primary,
         opacity: pressed ? 0.7 : 1,
       })}>
-      <Text style={{ color: colors.primaryDark, fontSize: 14, fontWeight: '600' }}>Switch to driving</Text>
+      <Text style={{ color: colors.primaryDark, fontSize: 14, fontWeight: '600' }}>מעבר לנהיגה</Text>
     </Pressable>
   );
 }

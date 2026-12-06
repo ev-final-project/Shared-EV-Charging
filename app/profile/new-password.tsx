@@ -15,7 +15,7 @@ export default function NewPasswordScreen() {
   const [loading, setLoading] = useState(false);
 
   async function onSubmit() {
-    const invalid = validatePassword(password) ?? (password === confirm ? null : 'Passwords do not match.');
+    const invalid = validatePassword(password) ?? (password === confirm ? null : 'הסיסמאות לא תואמות.');
     if (invalid) return setError(invalid);
     setLoading(true);
     setError(null);
@@ -28,17 +28,17 @@ export default function NewPasswordScreen() {
 
   return (
     <FormScreen>
-      <Text style={styles.title}>Choose a new password</Text>
+      <Text style={styles.title}>בחירת סיסמה חדשה</Text>
       <Field
-        label="New password"
-        placeholder={`At least ${MIN_PASSWORD} characters`}
+        label="סיסמה חדשה"
+        placeholder={`לפחות ${MIN_PASSWORD} תווים`}
         secureTextEntry
         autoComplete="new-password"
         value={password}
         onChangeText={setPassword}
       />
       <Field
-        label="Confirm password"
+        label="אימות סיסמה"
         secureTextEntry
         autoComplete="new-password"
         value={confirm}
@@ -46,8 +46,8 @@ export default function NewPasswordScreen() {
         onSubmitEditing={onSubmit}
       />
       <Message text={error} />
-      <Message kind="success" text={done ? 'Password updated.' : null} />
-      <PrimaryButton title="Update password" onPress={onSubmit} loading={loading} />
+      <Message kind="success" text={done ? 'הסיסמה עודכנה.' : null} />
+      <PrimaryButton title="עדכון סיסמה" onPress={onSubmit} loading={loading} />
     </FormScreen>
   );
 }

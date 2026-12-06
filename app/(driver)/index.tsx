@@ -21,7 +21,7 @@ export default function FindScreen() {
     setLocating(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') throw new Error('Allow location access to see chargers near you.');
+      if (status !== 'granted') throw new Error('אשרו גישה למיקום כדי לראות עמדות לידכם.');
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
     } catch (e) {
@@ -47,13 +47,13 @@ export default function FindScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.header}>
-        <Text style={styles.eyebrow}>PUBLIC CHARGERS · BEER SHEVA</Text>
-        <Text style={styles.title}>Find a charger</Text>
+        <Text style={styles.eyebrow}>עמדות טעינה</Text>
+        <Text style={styles.title}>מצאו עמדת טעינה</Text>
         <View style={styles.chips}>
           {RADII_KM.map((r) => (
-            <Chip key={r} label={`${r} km`} active={radiusKm === r} onPress={() => setRadiusKm(r)} />
+            <Chip key={r} label={`${r} ק״מ`} active={radiusKm === r} onPress={() => setRadiusKm(r)} />
           ))}
-          <Pressable accessibilityRole="button" accessibilityLabel="Refresh my location" onPress={locate} style={styles.locateBtn}>
+          <Pressable accessibilityRole="button" accessibilityLabel="רענון המיקום שלי" onPress={locate} style={styles.locateBtn}>
             <Icon name={{ ios: 'location.fill', android: 'my_location', web: 'my_location' }} size={18} color={colors.primaryDark} />
           </Pressable>
         </View>
@@ -62,17 +62,17 @@ export default function FindScreen() {
       {locating || loading ? (
         <View style={styles.center}>
           <ActivityIndicator color={colors.primary} />
-          <Text style={styles.muted}>{locating ? 'Finding your location…' : 'Loading chargers…'}</Text>
+          <Text style={styles.muted}>{locating ? 'מאתרים את המיקום שלכם…' : 'טוענים עמדות…'}</Text>
         </View>
       ) : !coords ? (
         <View style={{ flex: 1 }}>
           <EmptyState
             icon={{ ios: 'location.slash', android: 'location_off', web: 'location_off' }}
-            title="Location is off"
-            text={error ?? 'We need your location to show nearby chargers.'}
+            title="המיקום כבוי"
+            text={error ?? 'צריך את המיקום שלכם כדי להציג עמדות קרובות.'}
           />
           <View style={{ paddingHorizontal: 24, paddingBottom: 32 }}>
-            <PrimaryButton title="Try again" icon={{ ios: 'location.fill', android: 'my_location', web: 'my_location' }} onPress={locate} />
+            <PrimaryButton title="נסו שוב" icon={{ ios: 'location.fill', android: 'my_location', web: 'my_location' }} onPress={locate} />
           </View>
         </View>
       ) : (
@@ -82,14 +82,14 @@ export default function FindScreen() {
           contentContainerStyle={styles.list}
           ListHeaderComponent={
             <Text style={styles.count}>
-              {stations.length} {stations.length === 1 ? 'charger' : 'chargers'} within {radiusKm} km
+              {stations.length === 1 ? 'עמדה אחת' : `${stations.length} עמדות`} ברדיוס {radiusKm} ק״מ
             </Text>
           }
           ListEmptyComponent={
             <EmptyState
               icon={{ ios: 'bolt.slash', android: 'ev_station', web: 'ev_station' }}
-              title="No chargers nearby"
-              text={error ?? 'Try a larger radius. Public data currently covers Beer Sheva.'}
+              title="אין עמדות קרובות"
+              text={error ?? 'נסו רדיוס גדול יותר. הנתונים הציבוריים מכסים כרגע את באר שבע.'}
             />
           }
           renderItem={({ item }) => <StationCard station={item} />}
@@ -118,20 +118,20 @@ function StationCard({ station: s }: { station: PublicStation }) {
           ) : null}
         </View>
         <View style={styles.distance}>
-          <Text style={styles.distanceText}>{s.distance_km.toFixed(1)} km</Text>
+          <Text style={styles.distanceText}>{s.distance_km.toFixed(1)} ק״מ</Text>
         </View>
       </View>
       <View style={styles.badges}>
-        {s.fast_points > 0 ? <Badge label={`${s.fast_points} fast`} fast /> : null}
-        {s.slow_points > 0 ? <Badge label={`${s.slow_points} regular`} /> : null}
-        <Text style={[styles.muted, { marginLeft: 'auto' }]}>{s.operator}</Text>
+        {s.fast_points > 0 ? <Badge label={`${s.fast_points} מהירות`} fast /> : null}
+        {s.slow_points > 0 ? <Badge label={`${s.slow_points} רגילות`} /> : null}
+        <Text style={[styles.muted, { marginStart: 'auto' }]}>{s.operator}</Text>
       </View>
       <Pressable
         accessibilityRole="link"
         onPress={() => Linking.openURL(directions)}
         style={({ pressed }) => [styles.directions, pressed && { opacity: 0.7 }]}>
         <Icon name={{ ios: 'arrow.triangle.turn.up.right.diamond.fill', android: 'directions', web: 'directions' }} size={18} color={colors.primaryDark} />
-        <Text style={styles.directionsText}>Directions</Text>
+        <Text style={styles.directionsText}>ניווט</Text>
       </Pressable>
     </View>
   );
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 32, fontWeight: '800', color: colors.text, letterSpacing: -0.8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8, alignItems: 'center' },
   locateBtn: {
-    marginLeft: 'auto',
+    marginStart: 'auto',
     width: 40,
     height: 40,
     borderRadius: radius.pill,

@@ -42,7 +42,7 @@ export default function EditProfileScreen() {
       const url = await uploadAvatar(asset.uri, asset.mimeType ?? 'image/jpeg');
       setProfile((p) => (p ? { ...p, avatar_url: url } : p));
     } catch (e) {
-      setError(`Could not upload the picture: ${(e as Error).message}`);
+      setError(`לא הצלחנו להעלות את התמונה: ${(e as Error).message}`);
     }
     setUploading(false);
   }
@@ -50,8 +50,8 @@ export default function EditProfileScreen() {
   async function onSave() {
     const name = fullName.trim();
     const cleanPhone = phone.trim();
-    if (!name) return setError('Enter your full name.');
-    if (cleanPhone && !PHONE_RE.test(cleanPhone)) return setError('Enter a valid phone number.');
+    if (!name) return setError('הזינו שם מלא.');
+    if (cleanPhone && !PHONE_RE.test(cleanPhone)) return setError('הזינו מספר טלפון תקין.');
     setSaving(true);
     setError(null);
     try {
@@ -75,11 +75,11 @@ export default function EditProfileScreen() {
     <FormScreen>
       <Pressable onPress={pickAvatar} accessibilityRole="button" style={{ alignItems: 'center', gap: 8 }}>
         <Avatar url={profile.avatar_url} name={fullName || profile.full_name} />
-        {uploading ? <ActivityIndicator color={colors.primary} /> : <Text style={styles.link}>Change photo</Text>}
+        {uploading ? <ActivityIndicator color={colors.primary} /> : <Text style={styles.link}>החלפת תמונה</Text>}
       </Pressable>
-      <Field label="Full name" autoComplete="name" value={fullName} onChangeText={setFullName} />
+      <Field label="שם מלא" autoComplete="name" value={fullName} onChangeText={setFullName} />
       <Field
-        label="Phone (optional)"
+        label="טלפון (לא חובה)"
         placeholder="+972 50 123 4567"
         keyboardType="phone-pad"
         autoComplete="tel"
@@ -87,7 +87,7 @@ export default function EditProfileScreen() {
         onChangeText={setPhone}
       />
       <Message text={error} />
-      <PrimaryButton title="Save" onPress={onSave} loading={saving} />
+      <PrimaryButton title="שמירה" onPress={onSave} loading={saving} />
     </FormScreen>
   );
 }

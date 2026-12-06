@@ -22,7 +22,7 @@ export default function DriverLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Find',
+          title: 'חיפוש',
           headerShown: false,
           tabBarIcon: ({ color, size }) => (
             <SymbolView name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} tintColor={color} size={size} />
@@ -32,7 +32,7 @@ export default function DriverLayout() {
       <Tabs.Screen
         name="bookings"
         options={{
-          title: 'My bookings',
+          title: 'ההזמנות שלי',
           tabBarIcon: ({ color, size }) => (
             <SymbolView name={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }} tintColor={color} size={size} />
           ),
@@ -41,7 +41,7 @@ export default function DriverLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'My profile',
+          title: 'הפרופיל שלי',
           tabBarIcon: ({ color, size }) => (
             <SymbolView name={{ ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' }} tintColor={color} size={size} />
           ),
@@ -58,7 +58,7 @@ function SwitchButton() {
       accessibilityRole="button"
       onPress={() => switchMode('host')}
       style={({ pressed }) => ({
-        marginRight: 12,
+        marginEnd: 12,
         paddingHorizontal: 12,
         paddingVertical: 6,
         borderRadius: 999,
@@ -66,7 +66,7 @@ function SwitchButton() {
         borderColor: colors.primary,
         opacity: pressed ? 0.7 : 1,
       })}>
-      <Text style={{ color: colors.primaryDark, fontSize: 14, fontWeight: '600' }}>Switch to hosting</Text>
+      <Text style={{ color: colors.primaryDark, fontSize: 14, fontWeight: '600' }}>מעבר לאירוח</Text>
     </Pressable>
   );
 }
