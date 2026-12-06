@@ -1,68 +1,100 @@
-"""Build a SQL load file of Beer Sheva public charging stations from the government KMZ.
+"""Build a SQL load file of Beer Sheva public charging stations from the government shapefile.
 
-Source: https://data.gov.il/dataset/agg_charge_stations (Ministry of Transport), file AGG_CHARGE_STATIONS_KMZ.
-Download the zip in a browser, then:
+Source: https://data.gov.il/dataset/agg_charge_stations (Ministry of Transport), file AGG_CHARGE_STATIONS_SHP
+(the KMZ file in that dataset is published empty). Download the zip in a browser, then:
 
-    python3 scripts/import-gov-stations.py ~/Downloads/AGG_CHARGE_STATIONS_KMZ.zip
+    python3 scripts/import-gov-stations.py ~/Desktop/agg_charge_stations.zip
 
 It writes a new migration that replaces the Beer Sheva rows in public.public_stations.
 Apply it with: npx supabase db push --remote
 """
 
 import io
+import math
+import struct
 import sys
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
-from xml.etree import ElementTree as ET
 
 CITY = "Beer Sheva"
 # Beer Sheva municipal area, generous box. shortcut: a box, not the real boundary; use a polygon if edges matter.
 LAT_MIN, LAT_MAX = 31.19, 31.32
-LNG_MIN, LNG_MAX = 34.72, 34.87
+LNG_MIN, LNG_MAX = 34.72, 34.83  # east edge stops before Omer (34.836)
 
-FIELDS = {"OBJECTID": "id", "op": "operator", "name": "name", "Address": "address",
-          "count": "total_points", "cnt_fast": "fast_points", "cnt_slow": "slow_points"}
-
-
-def find_kml(path: Path) -> bytes:
-    """Return the KML bytes from a .kml, a .kmz, or a zip that holds a .kmz."""
-    data = path.read_bytes()
-    for _ in range(3):  # zip -> kmz -> kml
-        if not zipfile.is_zipfile(io.BytesIO(data)):
-            return data
-        z = zipfile.ZipFile(io.BytesIO(data))
-        names = z.namelist()
-        inner = next((n for n in names if n.lower().endswith(".kml")), None) or \
-            next((n for n in names if n.lower().endswith(".kmz")), None)
-        if not inner:
-            sys.exit(f"No .kml or .kmz inside {path}: {names}")
-        data = z.read(inner)
-    return data
+# Israel TM Grid (from the .prj): GRS80 ellipsoid, Transverse Mercator.
+A, INV_F = 6378137.0, 298.257222101
+K0, LAT0, LON0 = 1.0000067, math.radians(31.73439361111111), math.radians(35.20451694444445)
+FE, FN = 219529.584, 626907.39
 
 
-def local(tag: str) -> str:
-    return tag.rsplit("}", 1)[-1]
+def itm_to_wgs84(x: float, y: float) -> tuple[float, float]:
+    """ITM metres -> (lat, lng) degrees.
+
+    shortcut: skips the Israel-1993 -> WGS84 datum shift (tens of metres); fine for km radii, add Helmert if needed.
+    """
+    f = 1 / INV_F
+    e2 = f * (2 - f)
+    ep2 = e2 / (1 - e2)
+
+    def meridian_arc(phi):
+        return A * ((1 - e2 / 4 - 3 * e2**2 / 64 - 5 * e2**3 / 256) * phi
+                    - (3 * e2 / 8 + 3 * e2**2 / 32 + 45 * e2**3 / 1024) * math.sin(2 * phi)
+                    + (15 * e2**2 / 256 + 45 * e2**3 / 1024) * math.sin(4 * phi)
+                    - (35 * e2**3 / 3072) * math.sin(6 * phi))
+
+    m = meridian_arc(LAT0) + (y - FN) / K0
+    mu = m / (A * (1 - e2 / 4 - 3 * e2**2 / 64 - 5 * e2**3 / 256))
+    e1 = (1 - math.sqrt(1 - e2)) / (1 + math.sqrt(1 - e2))
+    phi1 = (mu + (3 * e1 / 2 - 27 * e1**3 / 32) * math.sin(2 * mu)
+            + (21 * e1**2 / 16 - 55 * e1**4 / 32) * math.sin(4 * mu)
+            + (151 * e1**3 / 96) * math.sin(6 * mu) + (1097 * e1**4 / 512) * math.sin(8 * mu))
+    s, c, t = math.sin(phi1), math.cos(phi1), math.tan(phi1)
+    n1 = A / math.sqrt(1 - e2 * s * s)
+    r1 = A * (1 - e2) / (1 - e2 * s * s) ** 1.5
+    t1, c1 = t * t, ep2 * c * c
+    d = (x - FE) / (n1 * K0)
+    lat = phi1 - (n1 * t / r1) * (d**2 / 2 - (5 + 3 * t1 + 10 * c1 - 4 * c1**2 - 9 * ep2) * d**4 / 24
+                                  + (61 + 90 * t1 + 298 * c1 + 45 * t1**2 - 252 * ep2 - 3 * c1**2) * d**6 / 720)
+    lon = LON0 + (d - (1 + 2 * t1 + c1) * d**3 / 6
+                  + (5 - 2 * c1 + 28 * t1 - 3 * c1**2 + 8 * ep2 + 24 * t1**2) * d**5 / 120) / c
+    return math.degrees(lat), math.degrees(lon)
 
 
-def placemarks(kml: bytes):
-    root = ET.fromstring(kml)
-    for pm in root.iter():
-        if local(pm.tag) != "Placemark":
+def read_shapefile(zip_path: Path):
+    """Yield (attributes, (x, y)) for each point in the zipped shapefile. Stdlib only."""
+    z = zipfile.ZipFile(zip_path)
+    names = {n.lower().rsplit(".", 1)[-1]: n for n in z.namelist()}
+    if "shp" not in names or "dbf" not in names:
+        sys.exit(f"{zip_path} has no .shp/.dbf: {z.namelist()}")
+    shp, dbf = z.read(names["shp"]), z.read(names["dbf"])
+    if struct.unpack("<i", shp[32:36])[0] != 1:
+        sys.exit("Expected a Point shapefile.")
+
+    count, header_len, rec_len = struct.unpack("<IHH", dbf[4:12])
+    fields, off = [], 32
+    while dbf[off] != 0x0D:
+        fields.append((dbf[off:off + 11].split(b"\0")[0].decode(), dbf[off + 16]))
+        off += 32
+
+    points, off = [], 100
+    while off < len(shp):
+        content_len = struct.unpack(">i", shp[off + 4:off + 8])[0] * 2
+        shape_type = struct.unpack("<i", shp[off + 8:off + 12])[0]
+        points.append(struct.unpack("<2d", shp[off + 12:off + 28]) if shape_type == 1 else None)
+        off += 8 + content_len
+    assert len(points) == count, f"{len(points)} shapes but {count} attribute rows"
+
+    for i in range(count):
+        rec = dbf[header_len + i * rec_len: header_len + (i + 1) * rec_len]
+        if rec[:1] == b"*":  # deleted row
             continue
-        values, coords = {}, None
-        for el in pm.iter():
-            t = local(el.tag)
-            if t == "SimpleData":
-                values[el.get("name")] = (el.text or "").strip()
-            elif t == "Data":
-                v = next((c for c in el if local(c.tag) == "value"), None)
-                values[el.get("name")] = (v.text or "").strip() if v is not None else ""
-            elif t == "coordinates" and coords is None:
-                lng, lat = (el.text or "").strip().split()[0].split(",")[:2]
-                coords = (float(lat), float(lng))
-        if coords:
-            yield values, coords
+        attrs, pos = {}, 1
+        for name, size in fields:
+            attrs[name] = rec[pos:pos + size].decode("utf-8", "replace").strip()
+            pos += size
+        if points[i]:
+            yield attrs, points[i]
 
 
 def in_city(lat: float, lng: float) -> bool:
@@ -86,10 +118,10 @@ def build_sql(rows) -> str:
     if rows:
         lines.append("insert into public.public_stations "
                      "(id, operator, name, address, total_points, fast_points, slow_points, lat, lng, city) values")
-        vals = [f"  ({r['id']}, {sql_text(r['operator'])}, {sql_text(r['name'])}, {sql_text(r['address'])}, "
-                f"{r['total_points']}, {r['fast_points']}, {r['slow_points']}, {r['lat']}, {r['lng']}, '{CITY}')"
-                for r in rows]
-        lines.append(",\n".join(vals) + ";")
+        lines.append(",\n".join(
+            f"  ({r['id']}, {sql_text(r['operator'])}, {sql_text(r['name'])}, {sql_text(r['address'])}, "
+            f"{r['total_points']}, {r['fast_points']}, {r['slow_points']}, {r['lat']:.6f}, {r['lng']:.6f}, '{CITY}')"
+            for r in rows) + ";")
     return "\n".join(lines) + "\n"
 
 
@@ -97,18 +129,22 @@ def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     rows = []
-    for values, (lat, lng) in placemarks(find_kml(Path(sys.argv[1]).expanduser())):
+    for a, (x, y) in read_shapefile(Path(sys.argv[1]).expanduser()):
+        lat, lng = itm_to_wgs84(x, y)
         if not in_city(lat, lng):
             continue
-        r = {col: values.get(src) for src, col in FIELDS.items()}
-        r["id"] = to_int(r["id"])
-        for k in ("total_points", "fast_points", "slow_points"):
-            r[k] = to_int(r[k])
-        r["operator"] = r["operator"] or "unknown"
-        r["name"] = r["name"] or "Charging station"
-        r.update(lat=lat, lng=lng)
-        rows.append(r)
-    assert rows, "No stations matched Beer Sheva. Check the file and the field names."
+        rows.append({
+            "id": to_int(a.get("OBJECTID")),
+            "operator": a.get("op") or "unknown",
+            "name": a.get("name") or "Charging station",
+            "address": a.get("Address") or None,
+            "total_points": to_int(a.get("count")),
+            "fast_points": to_int(a.get("cnt_fast")),
+            "slow_points": to_int(a.get("cnt_slow")),
+            "lat": lat,
+            "lng": lng,
+        })
+    assert rows, "No stations matched Beer Sheva. Check the file."
     assert len({r["id"] for r in rows}) == len(rows), "Duplicate OBJECTID values."
     out = Path(__file__).resolve().parent.parent / "supabase" / "migrations" / \
         f"{datetime.now(timezone.utc):%Y%m%d%H%M%S}_load_beer_sheva_stations.sql"
@@ -117,7 +153,9 @@ def main():
 
 
 if __name__ == "__main__":
-    # Self-check of the filter and SQL quoting.
+    # Self-checks: grid origin maps to its defined lat/lng; filter and SQL quoting.
+    lat0, lng0 = itm_to_wgs84(FE, FN)
+    assert abs(lat0 - 31.73439361) < 1e-7 and abs(lng0 - 35.20451694) < 1e-7, (lat0, lng0)
     assert in_city(31.252, 34.791) and not in_city(32.08, 34.78)
     assert sql_text("O'Hara") == "'O''Hara'" and sql_text("") == "null"
     main()
