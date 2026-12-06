@@ -11,12 +11,19 @@ export default function DriverLayout() {
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: colors.primaryDark,
+        tabBarInactiveTintColor: '#98A2B3',
+        tabBarStyle: { borderTopColor: colors.border, backgroundColor: colors.card, height: 64, paddingTop: 6 },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        headerStyle: { backgroundColor: colors.bg },
+        headerShadowVisible: false,
+        headerTitleStyle: { fontSize: 18, fontWeight: '700', color: colors.text },
         headerRight: SwitchButton,
       }}>
       <Tabs.Screen
         name="index"
         options={{
           title: 'Find',
+          headerShown: false,
           tabBarIcon: ({ color, size }) => (
             <SymbolView name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} tintColor={color} size={size} />
           ),

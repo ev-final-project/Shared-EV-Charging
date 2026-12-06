@@ -1,10 +1,9 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
-import { Message, PrimaryButton, colors, styles } from '@/components/ui';
-import { switchMode } from '@/lib/mode';
+import { ListRow, Message, colors, radius, shadow } from '@/components/ui';
 import { Profile, getMyProfile } from '@/lib/profile';
 import { supabase } from '@/lib/supabase';
 
@@ -22,18 +21,36 @@ export default function ProfileScreen() {
   );
 
   return (
-    <ScrollView style={styles.flex} contentContainerStyle={{ padding: 20, gap: 14, maxWidth: 420, width: '100%', alignSelf: 'center' }}>
-      <View style={{ alignItems: 'center', gap: 6, marginVertical: 12 }}>
-        <Avatar url={profile?.avatar_url ?? null} name={profile?.full_name ?? ''} />
-        <Text style={styles.title}>{profile?.full_name ?? ' '}</Text>
-        <Text style={{ color: colors.muted }}>{email}</Text>
-        {profile?.phone ? <Text style={{ color: colors.muted }}>{profile.phone}</Text> : null}
+    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={s.content}>
+      <View style={s.header}>
+        <Avatar url={profile?.avatar_url ?? null} name={profile?.full_name ?? ''} size={88} />
+        <Text style={s.name}>{profile?.full_name ?? ' '}</Text>
+        <Text style={s.muted}>{email}</Text>
+        {profile?.phone ? <Text style={s.muted}>{profile.phone}</Text> : null}
       </View>
       <Message text={error} />
-      <PrimaryButton title="Switch to hosting" onPress={() => switchMode('host')} />
-      <PrimaryButton title="Edit profile" onPress={() => router.push('/profile/edit')} />
-      <PrimaryButton title="Change password" variant="outline" onPress={() => router.push('/profile/new-password')} />
-      <PrimaryButton title="Sign out" variant="outline" onPress={() => supabase.auth.signOut()} />
+      <View style={s.group}>
+        <ListRow icon={{ ios: 'person.fill', android: 'person', web: 'person' }} label="Edit profile" onPress={() => router.push('/profile/edit')} />
+        <View style={s.divider} />
+        <ListRow icon={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} label="Change password" onPress={() => router.push('/profile/new-password')} />
+      </View>
+      <View style={s.group}>
+        <ListRow
+          icon={{ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }}
+          label="Sign out"
+          danger
+          onPress={() => supabase.auth.signOut()}
+        />
+      </View>
     </ScrollView>
   );
 }
+
+const s = StyleSheet.create({
+  content: { padding: 20, gap: 16, maxWidth: 480, width: '100%', alignSelf: 'center' },
+  header: { alignItems: 'center', gap: 4, paddingVertical: 12 },
+  name: { fontSize: 24, fontWeight: '800', color: colors.text, marginTop: 10, letterSpacing: -0.4 },
+  muted: { color: colors.muted, fontSize: 15 },
+  group: { backgroundColor: colors.card, borderRadius: radius.lg, overflow: 'hidden', ...shadow },
+  divider: { height: 1, backgroundColor: colors.border, marginLeft: 64 },
+});

@@ -24,9 +24,7 @@ export default function ForgotPasswordScreen() {
   }
 
   return (
-    <FormScreen>
-      <Text style={styles.title}>Reset password</Text>
-      <Text style={styles.subtitle}>We will email you a link to choose a new password</Text>
+    <FormScreen title="Reset password" subtitle="We will email you a link to choose a new one">
       <Field
         label="Email"
         placeholder="you@example.com"

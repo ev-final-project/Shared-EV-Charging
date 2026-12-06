@@ -14,7 +14,6 @@ export type PublicStation = {
 };
 
 export const RADII_KM = [5, 10, 20] as const;
-export const BEER_SHEVA_CENTER = { lat: 31.2518, lng: 34.7913 };
 
 // Government stations within radiusKm of a point, nearest first (computed in the database).
 export async function nearbyPublicStations(lat: number, lng: number, radiusKm: number): Promise<PublicStation[]> {

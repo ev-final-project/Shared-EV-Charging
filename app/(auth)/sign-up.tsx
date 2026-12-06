@@ -35,9 +35,7 @@ export default function SignUpScreen() {
   }
 
   return (
-    <FormScreen>
-      <Text style={styles.title}>Create account</Text>
-      <Text style={styles.subtitle}>One account for driving and hosting</Text>
+    <FormScreen title="Create account" subtitle="One account for driving and hosting">
       <Field label="Full name" placeholder="Jane Doe" autoComplete="name" value={fullName} onChangeText={setFullName} />
       <Field
         label="Email"

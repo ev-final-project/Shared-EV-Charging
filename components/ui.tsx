@@ -1,4 +1,5 @@
-import { ReactNode } from 'react';
+import { SymbolView, SymbolViewProps } from 'expo-symbols';
+import { ReactNode, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -10,35 +11,75 @@ import {
   TextInput,
   TextInputProps,
   View,
+  ViewStyle,
 } from 'react-native';
 
-// Shared look for forms. Use these instead of styling each screen.
+// Design tokens. Use these everywhere instead of raw values.
 export const colors = {
-  primary: '#14B8A6',
-  primaryDark: '#0F766E',
-  text: '#0F172A',
-  muted: '#64748B',
-  border: '#CBD5E1',
-  bg: '#F8FAFC',
-  error: '#DC2626',
-  success: '#16A34A',
+  primary: '#10B981',
+  primaryDark: '#047857',
+  primarySoft: '#ECFDF5',
+  accent: '#0EA5E9',
+  text: '#0B1220',
+  muted: '#667085',
+  border: '#EAECF0',
+  field: '#F2F4F7',
+  bg: '#F7F8FA',
+  card: '#FFFFFF',
+  error: '#E11D48',
+  success: '#059669',
+  heroFrom: '#064E3B',
 };
 
-export function FormScreen({ children }: { children: ReactNode }) {
+export const radius = { sm: 10, md: 14, lg: 20, pill: 999 };
+
+export const shadow: ViewStyle = Platform.select({
+  web: { boxShadow: '0 1px 2px rgba(16,24,40,0.04), 0 8px 24px rgba(16,24,40,0.06)' } as ViewStyle,
+  default: { shadowColor: '#101828', shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
+})!;
+
+type IconName = SymbolViewProps['name'];
+
+// Cross-platform icon: SF Symbols on iOS, Material Symbols on Android/web.
+export function Icon({ name, size = 22, color = colors.text }: { name: IconName; size?: number; color?: string }) {
+  return <SymbolView name={name} size={size} tintColor={color} />;
+}
+
+// Branded top area + card for auth-style forms.
+export function FormScreen({ children, title, subtitle }: { children: ReactNode; title?: string; subtitle?: string }) {
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
-        <View style={styles.card}>{children}</View>
+      <ScrollView contentContainerStyle={styles.formScroll} keyboardShouldPersistTaps="handled">
+        {title ? (
+          <View style={styles.hero}>
+            <Text style={styles.heroTitle}>{title}</Text>
+            {subtitle ? <Text style={styles.heroSubtitle}>{subtitle}</Text> : null}
+          </View>
+        ) : null}
+        <View style={[styles.card, title ? styles.cardOverlap : null]}>{children}</View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
+export function Field({ label, style, ...props }: TextInputProps & { label: string }) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput style={styles.input} placeholderTextColor={colors.muted} {...props} />
+      <TextInput
+        style={[styles.input, focused && styles.inputFocused, style]}
+        placeholderTextColor="#98A2B3"
+        onFocus={(e) => {
+          setFocused(true);
+          props.onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          props.onBlur?.(e);
+        }}
+        {...props}
+      />
     </View>
   );
 }
@@ -48,13 +89,16 @@ export function PrimaryButton({
   onPress,
   loading,
   variant = 'primary',
+  icon,
 }: {
   title: string;
   onPress: () => void;
   loading?: boolean;
-  variant?: 'primary' | 'outline';
+  variant?: 'primary' | 'outline' | 'ghost';
+  icon?: IconName;
 }) {
-  const outline = variant === 'outline';
+  const filled = variant === 'primary';
+  const fg = filled ? '#fff' : colors.primaryDark;
   return (
     <Pressable
       accessibilityRole="button"
@@ -62,13 +106,17 @@ export function PrimaryButton({
       disabled={loading}
       style={({ pressed }) => [
         styles.button,
-        outline && styles.buttonOutline,
-        (pressed || loading) && { opacity: 0.7 },
+        variant === 'outline' && styles.buttonOutline,
+        variant === 'ghost' && styles.buttonGhost,
+        { opacity: pressed || loading ? 0.75 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
       ]}>
       {loading ? (
-        <ActivityIndicator color={outline ? colors.primary : '#fff'} />
+        <ActivityIndicator color={fg} />
       ) : (
-        <Text style={[styles.buttonText, outline && { color: colors.primaryDark }]}>{title}</Text>
+        <View style={styles.buttonInner}>
+          {icon ? <Icon name={icon} size={18} color={fg} /> : null}
+          <Text style={[styles.buttonText, { color: fg }]}>{title}</Text>
+        </View>
       )}
     </Pressable>
   );
@@ -76,52 +124,147 @@ export function PrimaryButton({
 
 export function Message({ text, kind = 'error' }: { text: string | null; kind?: 'error' | 'success' }) {
   if (!text) return null;
+  const error = kind === 'error';
   return (
-    <Text accessibilityLiveRegion="polite" style={[styles.message, { color: colors[kind] }]}>
-      {text}
-    </Text>
+    <View style={[styles.message, { backgroundColor: error ? '#FFF1F3' : colors.primarySoft }]}>
+      <Text accessibilityLiveRegion="polite" style={{ color: error ? colors.error : colors.success, fontSize: 14 }}>
+        {text}
+      </Text>
+    </View>
+  );
+}
+
+export function Chip({ label, active, onPress, icon }: { label: string; active: boolean; onPress: () => void; icon?: IconName }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={[styles.chip, active && styles.chipActive]}>
+      {icon ? <Icon name={icon} size={16} color={active ? '#fff' : colors.text} /> : null}
+      <Text style={[styles.chipText, active && { color: '#fff' }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+// Tappable settings-style row with icon and chevron.
+export function ListRow({ icon, label, onPress, danger }: { icon: IconName; label: string; onPress: () => void; danger?: boolean }) {
+  const color = danger ? colors.error : colors.text;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.field }]}>
+      <View style={[styles.rowIcon, danger && { backgroundColor: '#FFF1F3' }]}>
+        <Icon name={icon} size={18} color={danger ? colors.error : colors.primaryDark} />
+      </View>
+      <Text style={[styles.rowLabel, { color }]}>{label}</Text>
+      {danger ? null : <Icon name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={18} color="#98A2B3" />}
+    </Pressable>
+  );
+}
+
+export function EmptyState({ icon, title, text }: { icon: IconName; title: string; text: string }) {
+  return (
+    <View style={styles.empty}>
+      <View style={styles.emptyIcon}>
+        <Icon name={icon} size={32} color={colors.primaryDark} />
+      </View>
+      <Text style={styles.emptyTitle}>{title}</Text>
+      <Text style={styles.emptyText}>{text}</Text>
+    </View>
   );
 }
 
 export const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.bg },
-  screen: { flexGrow: 1, justifyContent: 'center', padding: 20 },
+  formScroll: { flexGrow: 1, paddingBottom: 32 },
+  hero: {
+    backgroundColor: colors.heroFrom,
+    paddingTop: 72,
+    paddingBottom: 72,
+    paddingHorizontal: 24,
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
+    alignItems: 'center',
+    gap: 6,
+  },
+  heroTitle: { color: '#fff', fontSize: 28, fontWeight: '800', letterSpacing: -0.5, textAlign: 'center' },
+  heroSubtitle: { color: '#A7F3D0', fontSize: 15, textAlign: 'center' },
   card: {
     width: '100%',
-    maxWidth: 420,
+    maxWidth: 440,
     alignSelf: 'center',
-    backgroundColor: '#fff',
-    borderRadius: 16,
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
     padding: 24,
-    gap: 14,
-    shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    elevation: 2,
+    gap: 16,
+    marginTop: 24,
+    ...shadow,
   },
-  title: { fontSize: 24, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  subtitle: { fontSize: 15, color: colors.muted, textAlign: 'center', marginBottom: 4 },
+  cardOverlap: { marginTop: -44, width: '92%' },
+  title: { fontSize: 24, fontWeight: '800', color: colors.text, textAlign: 'center', letterSpacing: -0.4 },
+  subtitle: { fontSize: 15, color: colors.muted, textAlign: 'center' },
   field: { gap: 6 },
-  label: { fontSize: 14, fontWeight: '600', color: colors.text },
+  label: { fontSize: 13, fontWeight: '600', color: '#344054' },
   input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
+    backgroundColor: colors.field,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
     fontSize: 16,
     color: colors.text,
-    backgroundColor: '#fff',
   },
+  inputFocused: { borderColor: colors.primary, backgroundColor: '#fff' },
   button: {
     backgroundColor: colors.primary,
-    borderRadius: 10,
-    paddingVertical: 14,
+    borderRadius: radius.md,
+    minHeight: 52,
+    paddingHorizontal: 18,
     alignItems: 'center',
-    marginTop: 4,
+    justifyContent: 'center',
   },
-  buttonOutline: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.primary },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  message: { fontSize: 14, textAlign: 'center' },
-  link: { color: colors.primaryDark, textAlign: 'center', fontSize: 15, fontWeight: '500' },
+  buttonOutline: { backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.border },
+  buttonGhost: { backgroundColor: colors.primarySoft },
+  buttonInner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  buttonText: { fontSize: 16, fontWeight: '700' },
+  message: { borderRadius: radius.sm, paddingVertical: 10, paddingHorizontal: 12 },
+  link: { color: colors.primaryDark, textAlign: 'center', fontSize: 15, fontWeight: '600' },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.pill,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+  },
+  chipActive: { backgroundColor: colors.text, borderColor: colors.text },
+  chipText: { color: colors.text, fontWeight: '600', fontSize: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
+  rowIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowLabel: { flex: 1, fontSize: 16, fontWeight: '500' },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 10 },
+  emptyIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 24,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+  },
+  emptyTitle: { fontSize: 20, fontWeight: '700', color: colors.text },
+  emptyText: { fontSize: 15, color: colors.muted, textAlign: 'center', maxWidth: 300 },
 });
