@@ -13,8 +13,8 @@ Update this table in the PR that finishes a stage.
 
 | Stage | Name | Status |
 |---|---|---|
-| 0 | Team setup | ⏳ next |
-| 1 | Account and modes | ⬜ |
+| 0 | Team setup | ⏳ invite B, both sign up |
+| 1 | Account and modes | ⏳ A: in PR `stage-1/a-account` |
 | 2 | Host: stations | ⬜ |
 | 3 | Host: availability | ⬜ |
 | 4 | Driver: search and map | ⬜ |
