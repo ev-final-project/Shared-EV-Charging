@@ -24,10 +24,8 @@ export default function SignInScreen() {
   }
 
   return (
-    <FormScreen>
+    <FormScreen title="Welcome back" subtitle="Find a charger nearby or share your own">
       <Image source={require('@/assets/images/icon.png')} style={logo} accessibilityLabel="Shared EV Charging logo" />
-      <Text style={styles.title}>Welcome back</Text>
-      <Text style={styles.subtitle}>Sign in to find or share a charger</Text>
       <Field
         label="Email"
         placeholder="you@example.com"
@@ -58,4 +56,4 @@ export default function SignInScreen() {
   );
 }
 
-const logo = { width: 72, height: 72, borderRadius: 16, alignSelf: 'center' as const };
+const logo = { width: 64, height: 64, borderRadius: 18, marginTop: -56, borderWidth: 4, borderColor: '#fff', alignSelf: 'center' as const };
