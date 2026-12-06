@@ -1,0 +1,55 @@
+import { Tabs } from 'expo-router';
+import { Pressable, Text } from 'react-native';
+import { SymbolView } from 'expo-symbols';
+
+import { switchMode } from '@/lib/mode';
+
+// Host mode tabs (US-13).
+export default function HostLayout() {
+  return (
+    <Tabs
+      screenOptions={{
+        tabBarActiveTintColor: '#0F766E',
+        headerRight: SwitchButton,
+      }}>
+      <Tabs.Screen
+        name="dashboard"
+        options={{
+          title: 'Dashboard',
+          tabBarIcon: ({ color, size }) => (
+            <SymbolView name={{ ios: 'square.grid.2x2', android: 'dashboard', web: 'dashboard' }} tintColor={color} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="stations/index"
+        options={{
+          title: 'My stations',
+          tabBarIcon: ({ color, size }) => (
+            <SymbolView name={{ ios: 'bolt.car', android: 'ev_station', web: 'ev_station' }} tintColor={color} size={size} />
+          ),
+        }}
+      />
+    </Tabs>
+  );
+}
+
+// Header button to switch mode (US-11). Same session, no re-login (US-12).
+function SwitchButton() {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => switchMode('driver')}
+      style={({ pressed }) => ({
+        marginRight: 12,
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: '#14B8A6',
+        opacity: pressed ? 0.7 : 1,
+      })}>
+      <Text style={{ color: '#0F766E', fontSize: 14, fontWeight: '600' }}>Switch to driving</Text>
+    </Pressable>
+  );
+}
