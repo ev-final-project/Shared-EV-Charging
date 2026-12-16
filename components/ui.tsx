@@ -52,7 +52,7 @@ export function FormScreen({ children, title, subtitle }: { children: ReactNode;
       <ScrollView contentContainerStyle={styles.formScroll} keyboardShouldPersistTaps="handled">
         {title ? (
           <View style={styles.hero}>
-            <Text style={styles.heroTitle}>{title}</Text>
+            <Text style={styles.heroTitle} accessibilityRole="header">{title}</Text>
             {subtitle ? <Text style={styles.heroSubtitle}>{subtitle}</Text> : null}
           </View>
         ) : null}
@@ -170,7 +170,7 @@ export function EmptyState({ icon, title, text }: { icon: IconName; title: strin
       <View style={styles.emptyIcon}>
         <Icon name={icon} size={32} color={colors.primaryDark} />
       </View>
-      <Text style={styles.emptyTitle}>{title}</Text>
+      <Text style={styles.emptyTitle} accessibilityRole="header">{title}</Text>
       <Text style={styles.emptyText}>{text}</Text>
     </View>
   );

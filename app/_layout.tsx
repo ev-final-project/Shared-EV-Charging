@@ -16,6 +16,29 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
   document.documentElement.lang = 'he';
 }
 
+// פונטים לאתר (Google Fonts, רישיון OFL): Varela Round לכותרות (role="heading", כלומר accessibilityRole="header"),
+// ו-Heebo לשאר הטקסט. האייקונים (aria-hidden) שומרים על הפונט שלהם.
+const FONT_CSS = `
+body *:not([aria-hidden="true"]):not([role="heading"]):not([role="heading"] *) {
+  font-family: 'Heebo', system-ui, sans-serif !important;
+}
+[role="heading"]:not([aria-hidden="true"]), [role="heading"] *:not([aria-hidden="true"]) {
+  font-family: 'Varela Round', 'Heebo', system-ui, sans-serif !important;
+}`;
+
+function loadWebFont() {
+  if (document.getElementById('app-font')) return;
+  const link = document.createElement('link');
+  link.id = 'app-font';
+  link.rel = 'stylesheet';
+  link.href = 'https://fonts.googleapis.com/css2?family=Varela+Round&family=Heebo:wght@300..900&display=swap';
+  document.head.appendChild(link);
+  const style = document.createElement('style');
+  style.textContent = FONT_CSS;
+  document.head.appendChild(style);
+}
+if (Platform.OS === 'web' && typeof document !== 'undefined') loadWebFont();
+
 export default function RootLayout() {
   const [session, setSession] = useState<Session | null>(null);
   const [savedMode, setSavedMode] = useState<Mode>('driver');
