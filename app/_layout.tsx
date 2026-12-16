@@ -1,9 +1,8 @@
 import { Session } from '@supabase/supabase-js';
 import { Stack, useRouter, useSegments } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { I18nManager, Platform } from 'react-native';
 
-import { MODE_GROUP, MODE_HOME, Mode, clearMode, getMode, saveMode } from '@/lib/mode';
 import { supabase } from '@/lib/supabase';
 
 export { ErrorBoundary } from 'expo-router';
@@ -46,52 +45,26 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') loadWebFont();
 
 export default function RootLayout() {
   const [session, setSession] = useState<Session | null>(null);
-  const [savedMode, setSavedMode] = useState<Mode>('driver');
   const [ready, setReady] = useState(false);
-  const restored = useRef(false);
   const segments = useSegments();
   const router = useRouter();
 
   useEffect(() => {
-    Promise.all([supabase.auth.getSession(), getMode()]).then(([{ data }, mode]) => {
+    supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
-      setSavedMode(mode);
       setReady(true);
     });
-    const { data } = supabase.auth.onAuthStateChange((event, newSession) => {
-      setSession(newSession);
-      if (event === 'SIGNED_OUT') clearMode();
-    });
+    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => setSession(newSession));
     return () => data.subscription.unsubscribe();
   }, []);
 
+  // לא מחוברים: למסך ההתחברות. רק התחברו: לחיפוש (US-07).
   useEffect(() => {
     if (!ready) return;
-    const group = segments[0];
-    const inAuthGroup = group === '(auth)';
-    const modeOfGroup: Mode | null =
-      group === MODE_GROUP.driver ? 'driver' : group === MODE_GROUP.host ? 'host' : null;
-
-    if (!session) {
-      if (!inAuthGroup) router.replace('/sign-in');
-      return;
-    }
-    if (inAuthGroup) {
-      // Just signed in: open the saved mode (Driver on a first login).
-      getMode().then((mode) => router.replace(MODE_HOME[mode]));
-      return;
-    }
-    if (!restored.current) {
-      // App reopened with a session: go back to the last mode (US-14).
-      restored.current = true;
-      if (modeOfGroup && modeOfGroup !== savedMode) {
-        router.replace(MODE_HOME[savedMode]);
-        return;
-      }
-    }
-    // Keep storage in step with what is on screen (e.g. browser back button).
-    if (modeOfGroup) saveMode(modeOfGroup);
-  }, [ready, session, savedMode, segments, router]);
+    const inAuthGroup = segments[0] === '(auth)';
+    if (!session && !inAuthGroup) router.replace('/sign-in');
+    else if (session && inAuthGroup) router.replace('/');
+  }, [ready, session, segments, router]);
 
   return (
     <Stack screenOptions={{ headerShown: false }}>

@@ -1,11 +1,9 @@
 import { Tabs } from 'expo-router';
-import { Pressable, Text } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 
 import { colors } from '@/components/ui';
-import { switchMode } from '@/lib/mode';
 
-// Driver mode tabs (US-07, US-13).
+// הטאבים של האפליקציה. אין מעבר בין מצבים: האירוח הוא טאב (ראו hosting.tsx).
 export default function DriverLayout() {
   return (
     <Tabs
@@ -17,7 +15,6 @@ export default function DriverLayout() {
         headerStyle: { backgroundColor: colors.bg },
         headerShadowVisible: false,
         headerTitleStyle: { fontSize: 18, fontWeight: '700', color: colors.text },
-        headerRight: SwitchButton,
       }}>
       <Tabs.Screen
         name="index"
@@ -39,6 +36,15 @@ export default function DriverLayout() {
         }}
       />
       <Tabs.Screen
+        name="hosting"
+        options={{
+          title: 'אירוח',
+          tabBarIcon: ({ color, size }) => (
+            <SymbolView name={{ ios: 'bolt.car', android: 'ev_station', web: 'ev_station' }} tintColor={color} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{
           title: 'הפרופיל שלי',
@@ -48,25 +54,5 @@ export default function DriverLayout() {
         }}
       />
     </Tabs>
-  );
-}
-
-// Header button to switch mode (US-09). Same session, no re-login (US-12).
-function SwitchButton() {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => switchMode('host')}
-      style={({ pressed }) => ({
-        marginEnd: 12,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 999,
-        borderWidth: 1,
-        borderColor: colors.primary,
-        opacity: pressed ? 0.7 : 1,
-      })}>
-      <Text style={{ color: colors.primaryDark, fontSize: 14, fontWeight: '600' }}>מעבר לאירוח</Text>
-    </Pressable>
   );
 }
