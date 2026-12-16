@@ -137,3 +137,9 @@ IDs are permanent: add new stories at the end with the next free number. Stage p
 - US-110 Host sees requests ranked by score: distance to the station 55%, requested time/energy 45%.
 - US-111 Admin changes the ranking weights.
 - US-112 AI estimate of charging time by car and station type; locked for now, shows "המערכת בבנייה - עדכונים בהמשך..".
+
+## 13. Search and navigation extras
+- US-113 Stations are colored by distance: 0-5, 5-10 and 10-15 km, with a legend.
+- US-114 Sort stations by highest rating (needs reviews, US-69).
+- US-115 Open navigation to a station in Waze.
+- US-116 Automatic ID document check that helps the admin decide; the admin still makes the final decision.
