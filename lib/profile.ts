@@ -6,9 +6,11 @@ export type Profile = {
   avatar_url: string | null;
   phone: string | null;
   is_host: boolean;
+  identity_verified: boolean;
+  role: 'user' | 'admin';
 };
 
-export type ProfileUpdate = Partial<Pick<Profile, 'full_name' | 'avatar_url' | 'phone' | 'is_host'>>;
+export type ProfileUpdate = Partial<Pick<Profile, 'full_name' | 'avatar_url' | 'phone'>>;
 
 async function myId(): Promise<string> {
   const { data } = await supabase.auth.getUser();
@@ -20,7 +22,7 @@ export async function getMyProfile(): Promise<Profile> {
   const id = await myId();
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, full_name, avatar_url, phone, is_host')
+    .select('id, full_name, avatar_url, phone, is_host, identity_verified, role')
     .eq('id', id)
     .single();
   if (error) throw error;
