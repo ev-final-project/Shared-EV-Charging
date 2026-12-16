@@ -127,7 +127,7 @@ IDs are permanent: add new stories at the end with the next free number. Stage p
 - US-102 The exact address is shown only to a driver with an approved booking or an active queue turn.
 
 ## 12. Charging requests and queue
-- US-103 Request a station that is occupied right now; the request waits in its queue.
+- US-103 Request a private (host) station that is occupied right now; the request waits in its queue. Public stations have no queue.
 - US-104 See my place in the queue, updated live.
 - US-105 When my turn comes, confirm within a limited time or the turn passes to the next driver.
 - US-106 Leave the queue.
