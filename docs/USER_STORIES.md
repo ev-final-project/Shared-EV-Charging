@@ -143,3 +143,5 @@ IDs are permanent: add new stories at the end with the next free number. Stage p
 - US-114 Sort stations by highest rating (needs reviews, US-69).
 - US-115 Open navigation to a station in Waze.
 - US-116 Automatic ID document check that helps the admin decide; the admin still makes the final decision.
+- US-117 A station that is not free at the chosen time is shown locked on the map and in the list, with the reason and when it is free next.
+- US-118 A locked station cannot be booked; the database enforces it, not only the screen.
