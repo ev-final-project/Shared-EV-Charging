@@ -29,6 +29,15 @@ export default function ProfileScreen() {
         {profile?.phone ? <Text style={s.muted}>{profile.phone}</Text> : null}
       </View>
       <Message text={error} />
+      {profile?.role === 'admin' ? (
+        <View style={s.group}>
+          <ListRow
+            icon={{ ios: 'checkmark.seal.fill', android: 'verified_user', web: 'verified_user' }}
+            label="ניהול בקשות אימות"
+            onPress={() => router.push('/admin/requests')}
+          />
+        </View>
+      ) : null}
       <View style={s.group}>
         <ListRow icon={{ ios: 'person.fill', android: 'person', web: 'person' }} label="עריכת פרופיל" onPress={() => router.push('/profile/edit')} />
         <View style={s.divider} />
