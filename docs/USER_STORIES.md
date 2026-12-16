@@ -12,7 +12,7 @@ IDs are permanent: add new stories at the end with the next free number. Stage p
 
 ## 2. Driver and host modes
 - US-07 First login opens Driver Mode (search, my bookings).
-- US-08 Become a Host from the profile and register a first station.
+- US-08 Become a Host from the profile and register a first station (only after admin approval, see US-99).
 - US-09 Switch to Hosting from profile or menu.
 - US-10 Host dashboard: stations, booking requests, upcoming reservations.
 - US-11 Switch to Driving from the host menu.
@@ -116,3 +116,19 @@ IDs are permanent: add new stories at the end with the next free number. Stage p
 - US-93 Messages show as read once the other side opened them.
 - US-94 Notification on a new message.
 - US-95 Report an inappropriate message.
+
+## 11. Verification and admin approval
+- US-96 Sign up includes uploading an identity document for review.
+- US-97 Until an admin approves, the user sees only a "waiting for approval" screen.
+- US-98 A rejected user sees the reason and can submit again.
+- US-99 Host application: home address, charger photo and supporting document; hosting opens only after admin approval.
+- US-100 Admin reviews sign-up requests: view the document, approve or reject with a reason.
+- US-101 Admin reviews host applications: approve or reject with a reason.
+- US-102 The exact address is shown only to a driver with an approved booking or an active queue turn.
+
+## 12. Queue
+- US-103 Join the queue of a station that is occupied right now.
+- US-104 See my place in the queue, updated live.
+- US-105 When my turn comes, confirm within a limited time or the turn passes to the next driver.
+- US-106 Leave the queue.
+- US-107 Host sees the queue of their station and can remove a driver from it.

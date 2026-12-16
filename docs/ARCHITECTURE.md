@@ -206,7 +206,7 @@ Readable by all authenticated users; changed only from the dashboard/SQL (resear
 | status | text | `pending` / `approved` / `rejected` (simulated) |
 | created_at | timestamptz | |
 
-No real ID documents are stored. Approval flips `profiles.identity_verified`.
+Superseded by stage 1.5 in WORKPLAN.md (manual admin review, private bucket). Demo documents only. Approval flips `profiles.identity_verified`.
 
 ## 5. Booking lifecycle
 
