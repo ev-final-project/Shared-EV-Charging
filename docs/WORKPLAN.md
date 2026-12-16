@@ -128,9 +128,15 @@ file_paths, status `pending|approved|rejected`, reason, reviewed_by, reviewed_at
 | אחריות | `supabase/`, `app/(host)/stations/new*`, `components/MapPicker*` | `app/(host)/stations/index*`, `app/(host)/stations/[id]*` |
 | בונה | "להפוך למארח" (US-08), טופס הוספת עמדה עם בחירה על מפה ותמונות (US-44–48), פרסום (US-50) | רשימת העמדות שלי (US-51), עמוד ניהול (US-52), עריכה (US-53), השבתה/הפעלה (US-56, 57) |
 
-DB: ‏`stations` (host_id, name, description, address, location geography, connector_type,
-power_kw, price_per_hour, status `draft|active|inactive|suspended`), ‏`station_photos`,
-באקט `station-photos`. RLS: כולם קוראים עמדות `active`, המארח מנהל את שלו.
+DB (`20261216134537_stations.sql`):
+
+- ‏`stations`: ‏name, description, area (עיר או שכונה), connector_type (`type2|type1|ccs2|chademo|socket`),
+  power_kw, price_per_hour, status (`draft|active|inactive|suspended`), ‏approx_lat/approx_lng.
+  רק מארח מאושר מוסיף. עמדה חדשה היא טיוטה, ומפרסמים בעדכון status ל-`active` אחרי ששמרו מיקום.
+- ‏`station_locations`: ‏address, lat, lng מדויקים. רק המארח והאדמין קוראים.
+  הנקודה המעוגלת ב-`stations` מתעדכנת לבד.
+- ‏`station_photos`: ‏station_id, path. הקבצים בבאקט `station-photos`, בנתיב `<host_id>/<station_id>/<קובץ>`.
+- מי שמחובר רואה רק עמדות `active`; המארח רואה ומעדכן את כל שלו, חוץ מעמדה ש-`suspended`.
 
 ## שלב 3: מארח: זמינות
 
