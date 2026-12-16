@@ -26,7 +26,7 @@ export const colors = {
   field: '#F2F4F7',
   bg: '#F7F8FA',
   card: '#FFFFFF',
-  error: '#E11D48',
+  error: '#BE123C', // ניגודיות 5.7 על רקע ההודעה (WCAG AA)
   success: '#059669',
   heroFrom: '#064E3B',
 };
@@ -69,7 +69,8 @@ export function Field({ label, style, ...props }: TextInputProps & { label: stri
       <Text style={styles.label}>{label}</Text>
       <TextInput
         style={[styles.input, focused && styles.inputFocused, style]}
-        placeholderTextColor="#98A2B3"
+        placeholderTextColor={colors.muted}
+        accessibilityLabel={props.accessibilityLabel ?? label}
         onFocus={(e) => {
           setFocused(true);
           props.onFocus?.(e);
@@ -219,7 +220,8 @@ export const styles = StyleSheet.create({
   },
   inputFocused: { borderColor: colors.primary, backgroundColor: '#fff' },
   button: {
-    backgroundColor: colors.primary,
+    // ירוק כהה: טקסט לבן עליו בניגודיות 5.5 (הירוק הבהיר היה 2.5)
+    backgroundColor: colors.primaryDark,
     borderRadius: radius.md,
     minHeight: 52,
     paddingHorizontal: 18,

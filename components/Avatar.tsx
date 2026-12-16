@@ -12,7 +12,7 @@ export function Avatar({ url, name, size = 96 }: { url: string | null; name: str
     .slice(0, 2)
     .toUpperCase();
   return (
-    <View style={[round, { backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }]}>
+    <View style={[round, { backgroundColor: colors.primaryDark, alignItems: 'center', justifyContent: 'center' }]}>
       <Text style={{ color: '#fff', fontSize: size / 2.6, fontWeight: '700' }}>{initials || '?'}</Text>
     </View>
   );

@@ -24,6 +24,11 @@ body *:not([aria-hidden="true"]):not([role="heading"]):not([role="heading"] *) {
 }
 [role="heading"]:not([aria-hidden="true"]), [role="heading"] *:not([aria-hidden="true"]) {
   font-family: 'Varela Round', 'Heebo', system-ui, sans-serif !important;
+}
+/* מסגרת פוקוס ברורה למי שמנווט במקלדת */
+:focus-visible {
+  outline: 3px solid #047857 !important;
+  outline-offset: 2px;
 }`;
 
 function loadWebFont() {

@@ -189,8 +189,8 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   locateBtn: {
     marginStart: 'auto',
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: radius.pill,
     backgroundColor: colors.primarySoft,
     alignItems: 'center',
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   bandCount: { marginStart: 'auto', fontSize: 13, fontWeight: '500', color: colors.muted },
   badges: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   badge: { backgroundColor: colors.primarySoft, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
-  badgeText: { fontSize: 12, fontWeight: '700', color: colors.primaryDark },
+  badgeText: { fontSize: 13, fontWeight: '700', color: colors.primaryDark },
   directions: {
     flexDirection: 'row',
     alignItems: 'center',
