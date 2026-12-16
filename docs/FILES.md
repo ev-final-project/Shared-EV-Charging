@@ -21,8 +21,9 @@
 | `(driver)/bookings.tsx` | ההזמנות שלי (עדיין ריק) |
 | `(driver)/profile.tsx` | הפרופיל שלי |
 | `(host)/_layout.tsx` | הטאבים של המארח |
-| `(host)/dashboard.tsx` | לוח בקרה למארח (עדיין ריק) |
+| `(host)/dashboard.tsx` | לוח בקרה למארח: כרגע רק כפתור הוספת עמדה |
 | `(host)/stations/index.tsx` | העמדות שלי (עדיין ריק) |
+| `(host)/stations/new.tsx` | הוספת עמדה: פרטים, מיקום, תמונות, בדיקה ופרסום |
 | `profile/edit.tsx` | עריכת פרופיל ותמונה |
 | `profile/new-password.tsx` | בחירת סיסמה חדשה |
 | `admin/_layout.tsx` | מכניס רק אדמין |
@@ -35,6 +36,7 @@
 |---|---|
 | `ui.tsx` | צבעים, כפתורים, שדות, הודעות ורכיבי עיצוב משותפים |
 | `Avatar.tsx` | תמונת פרופיל, או ראשי תיבות |
+| `MapPicker.tsx` | בחירת מיקום על מפה (MapLibre, מפות OpenFreeMap) |
 
 ## גישה לנתונים ועזרים (`lib/`)
 
@@ -46,6 +48,7 @@
 | `mode.ts` | שמירה ומעבר בין מצב נהג למצב מארח |
 | `publicStations.ts` | עמדות ממשלתיות קרובות |
 | `admin/requests.ts` | בקשות אימות, מסמכים והחלטות של האדמין |
+| `stations/stations.ts` | שמירת עמדה: פרטים, מיקום, תמונות ופרסום |
 
 ## מסד נתונים (`supabase/migrations/`)
 

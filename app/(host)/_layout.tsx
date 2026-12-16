@@ -37,6 +37,11 @@ export default function HostLayout() {
           ),
         }}
       />
+      {/* בלי כפתור בסרגל. לא href: null, כי ב-Expo Router 58 זה גם חוסם את הניווט למסך. */}
+      <Tabs.Screen
+        name="stations/new"
+        options={{ title: 'הוספת עמדה', tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }}
+      />
     </Tabs>
   );
 }
