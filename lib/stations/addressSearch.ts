@@ -1,6 +1,7 @@
 // חיפוש רחוב לפי שם, כדי להזיז אליו את המפה בטופס העמדה (US-46).
 // השירות: Photon (חינמי, בלי מפתח, נתוני OpenStreetMap). אין הבטחת זמינות, ולכן תמיד אפשר גם לסמן ידנית.
 const PHOTON = 'https://photon.komoot.io/api/';
+const TIMEOUT_MS = 6000;
 const ISRAEL_BBOX = '34.2,29.4,35.9,33.4';
 
 export type Street = { label: string; lat: number; lng: number };
@@ -25,7 +26,7 @@ export async function searchStreets(text: string, near?: { lat: number; lng: num
     params.set('lat', near.lat.toFixed(2));
     params.set('lon', near.lng.toFixed(2));
   }
-  const response = await fetch(`${PHOTON}?${params}`);
+  const response = await fetch(`${PHOTON}?${params}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!response.ok) throw new Error(`Photon ${response.status}`);
   const { features } = (await response.json()) as {
     features: { geometry: { coordinates: [number, number] }; properties: { name?: string; city?: string } }[];
