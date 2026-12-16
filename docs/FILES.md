@@ -49,6 +49,7 @@
 | `publicStations.ts` | עמדות ממשלתיות קרובות |
 | `admin/requests.ts` | בקשות אימות, מסמכים והחלטות של האדמין |
 | `stations/stations.ts` | שמירת עמדה: פרטים, מיקום, תמונות ופרסום |
+| `stations/addressSearch.ts` | חיפוש רחוב לפי שם, להזזת המפה (Photon) |
 
 ## מסד נתונים (`supabase/migrations/`)
 

@@ -1,4 +1,4 @@
-// בחירת נקודה על מפה: לחיצה, גרירת הסמן, או "המיקום שלי" (US-46).
+// בחירת נקודה על מפה: לחיצה, גרירת הסמן, או "המיקום שלי" (US-46). חיפוש רחוב רק מזיז את המפה.
 // shortcut: המפה עצמה רק באתר; בטלפון מותקן יש רק "המיקום שלי", עד שמוסיפים ספריית מפה ל-native.
 import 'maplibre-gl/dist/maplibre-gl.css';
 
@@ -7,7 +7,8 @@ import type { Map, Marker } from 'maplibre-gl';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 
-import { Message, PrimaryButton, colors, radius, styles } from '@/components/ui';
+import { Chip, Field, Message, PrimaryButton, colors, radius, styles } from '@/components/ui';
+import { Street, searchStreets } from '@/lib/stations/addressSearch';
 
 // מעל זה (במטרים) המיקום של הדפדפן הוא ניחוש לפי הרשת, ויכול לטעות בקילומטרים.
 const MAX_ACCURACY_M = 100;
@@ -28,6 +29,9 @@ export function MapPicker({ value, onChange }: { value: Point | null; onChange: 
   const [ready, setReady] = useState(false);
   const [mapFailed, setMapFailed] = useState(false); // למשל דפדפן בלי WebGL
   const [locating, setLocating] = useState(false);
+  const [query, setQuery] = useState('');
+  const [streets, setStreets] = useState<Street[]>([]);
+  const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -74,6 +78,28 @@ export function MapPicker({ value, onChange }: { value: Point | null; onChange: 
     else marker.current.remove();
   }, [ready, value]);
 
+  function goToStreet({ lat, lng }: Street) {
+    setStreets([]);
+    map.current?.flyTo({ center: { lat, lng }, zoom: 16 });
+  }
+
+  async function search() {
+    if (searching) return;
+    setError(null);
+    setStreets([]);
+    setSearching(true);
+    try {
+      const found = await searchStreets(query, map.current?.getCenter());
+      if (found.length === 1) goToStreet(found[0]);
+      else if (found.length) setStreets(found);
+      else setError('לא מצאנו את הרחוב. כתבו רחוב ועיר, או סמנו על המפה.');
+    } catch {
+      setError('החיפוש לא זמין כרגע. אפשר לסמן על המפה.');
+    } finally {
+      setSearching(false);
+    }
+  }
+
   async function useMyLocation() {
     setError(null);
     setLocating(true);
@@ -103,6 +129,27 @@ export function MapPicker({ value, onChange }: { value: Point | null; onChange: 
   return (
     <View style={{ gap: 8 }}>
       <Text style={styles.label}>מיקום העמדה</Text>
+      {ready ? (
+        <>
+          <Field
+            label="חיפוש רחוב"
+            placeholder="רחוב ועיר, למשל: ביאליק, באר שבע"
+            value={query}
+            onChangeText={setQuery}
+            onSubmitEditing={search}
+            returnKeyType="search"
+            maxLength={100}
+          />
+          <PrimaryButton title="חיפוש על המפה" variant="outline" onPress={search} loading={searching} />
+          {streets.length ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {streets.map((street) => (
+                <Chip key={street.label} label={street.label} active={false} onPress={() => goToStreet(street)} />
+              ))}
+            </View>
+          ) : null}
+        </>
+      ) : null}
       {Platform.OS === 'web' && !mapFailed ? (
         <View
           ref={container}
