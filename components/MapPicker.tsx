@@ -9,6 +9,9 @@ import { Platform, Text, View } from 'react-native';
 
 import { Message, PrimaryButton, colors, radius, styles } from '@/components/ui';
 
+// מעל זה (במטרים) המיקום של הדפדפן הוא ניחוש לפי הרשת, ויכול לטעות בקילומטרים.
+const MAX_ACCURACY_M = 100;
+
 export type Point = { lat: number; lng: number };
 
 const BEER_SHEVA: Point = { lat: 31.252, lng: 34.791 };
@@ -23,6 +26,7 @@ export function MapPicker({ value, onChange }: { value: Point | null; onChange: 
   const latest = useRef({ value, onChange });
   latest.current = { value, onChange };
   const [ready, setReady] = useState(false);
+  const [mapFailed, setMapFailed] = useState(false); // למשל דפדפן בלי WebGL
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,13 +55,18 @@ export function MapPicker({ value, onChange }: { value: Point | null; onChange: 
         marker.current = pin;
         setReady(true);
       })
-      .catch(() => setError('לא הצלחנו לטעון את המפה. אפשר להשתמש ב"המיקום שלי".'));
+      .catch(() => !cancelled && setMapFailed(true));
     return () => {
       cancelled = true;
       map.current?.remove();
       map.current = null;
     };
   }, []);
+
+  // נבחרה נקודה: הודעה קודמת כבר לא רלוונטית.
+  useEffect(() => {
+    if (value) setError(null);
+  }, [value]);
 
   useEffect(() => {
     if (!ready || !map.current || !marker.current) return;
@@ -73,6 +82,15 @@ export function MapPicker({ value, onChange }: { value: Point | null; onChange: 
       if (status !== 'granted') throw new Error();
       const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       const point = { lat: coords.latitude, lng: coords.longitude };
+      if (coords.accuracy == null || coords.accuracy > MAX_ACCURACY_M) {
+        map.current?.flyTo({ center: point, zoom: 13 });
+        setError(
+          map.current
+            ? 'המיקום שהתקבל לא מספיק מדויק. לחצו על המפה במקום הנכון.'
+            : 'המיקום שהתקבל לא מספיק מדויק. נסו מהטלפון, ליד העמדה.',
+        );
+        return;
+      }
       onChange(point);
       map.current?.flyTo({ center: point, zoom: 16 });
     } catch {
@@ -85,15 +103,20 @@ export function MapPicker({ value, onChange }: { value: Point | null; onChange: 
   return (
     <View style={{ gap: 8 }}>
       <Text style={styles.label}>מיקום העמדה</Text>
-      {Platform.OS === 'web' ? (
+      {Platform.OS === 'web' && !mapFailed ? (
         <View
           ref={container}
           accessibilityLabel="מפה לבחירת מיקום העמדה"
           style={{ height: 280, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.field }}
         />
       ) : null}
+      {mapFailed ? (
+        <Message text='המפה לא נטענה בדפדפן הזה. הפעילו "האצת גרפיקה" בהגדרות הדפדפן, או נסו בדפדפן אחר.' />
+      ) : null}
       <Text style={{ fontSize: 13, color: value ? colors.success : colors.muted }}>
-        {value ? 'המיקום נבחר. אפשר לגרור את הסמן לדיוק.' : 'לחצו על המפה במקום שבו נמצאת העמדה.'}
+        {value
+          ? ready ? 'המיקום נבחר. אפשר לגרור את הסמן לדיוק.' : 'המיקום נבחר.'
+          : ready ? 'לחצו על המפה במקום שבו נמצאת העמדה.' : 'עוד לא נבחר מיקום.'}
       </Text>
       <PrimaryButton title="המיקום שלי" variant="ghost" onPress={useMyLocation} loading={locating} />
       <Message text={error} />
