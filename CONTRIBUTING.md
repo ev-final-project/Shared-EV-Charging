@@ -57,6 +57,14 @@ npx supabase migration new add_stations
 - `components/` UI shared by more than one screen.
 - `supabase/migrations/` database schema; `supabase/seed.sql` demo data.
 
+### New files
+
+- **Agree on the name first.** Before creating a file, propose its folder, name and purpose; Shahar
+  decides the name. This applies to AI assistants too.
+- **Group by topic, with the same folder name everywhere.** Admin, for example: `app/admin/` (screens),
+  `components/admin/` (UI parts), `lib/admin/` (data access). In `app/` the file name is also the page URL.
+- **Start each new file with a short comment in Hebrew:** what it does and which story it covers.
+
 ## Working with an AI assistant (vibe coding)
 
 - Give it the stage section from WORKPLAN and the story IDs, not the whole plan.

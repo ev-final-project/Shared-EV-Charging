@@ -126,9 +126,14 @@ IDs are permanent: add new stories at the end with the next free number. Stage p
 - US-101 Admin reviews host applications: approve or reject with a reason.
 - US-102 The exact address is shown only to a driver with an approved booking or an active queue turn.
 
-## 12. Queue
-- US-103 Join the queue of a station that is occupied right now.
+## 12. Charging requests and queue
+- US-103 Request a station that is occupied right now; the request waits in its queue.
 - US-104 See my place in the queue, updated live.
 - US-105 When my turn comes, confirm within a limited time or the turn passes to the next driver.
 - US-106 Leave the queue.
 - US-107 Host sees the queue of their station and can remove a driver from it.
+- US-108 The request says what I need: charging time (minutes) or energy (battery percent now and target).
+- US-109 Request a station that is free right now; the host approves.
+- US-110 Host sees requests ranked by score: distance to the station 55%, requested time/energy 45%.
+- US-111 Admin changes the ranking weights.
+- US-112 AI estimate of charging time by car and station type; locked for now, shows "המערכת בבנייה - עדכונים בהמשך..".
