@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StationMap } from '@/components/StationMap';
 import { EmptyState, Icon, PrimaryButton, colors, radius, shadow } from '@/components/ui';
 import { Band, DISTANCE_BANDS, distanceBand } from '@/lib/distance';
+import { Route, computeRoute, formatDuration } from '@/lib/maps/route';
 import { PublicStation, nearbyPublicStations } from '@/lib/publicStations';
 
 type Coords = { lat: number; lng: number };
@@ -38,6 +39,30 @@ export default function FindScreen() {
   const [view, setView] = useState<ViewMode>(MAP_AVAILABLE ? 'map' : 'list');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const selected = stations.find((s) => s.id === selectedId) ?? null;
+  // ניווט: המסלול לעמדה שנבחרה (שלב 2). routing = ביקשו מסלול לעמדה הזו.
+  const [routing, setRouting] = useState(false);
+  const [route, setRoute] = useState<Route | null>(null);
+  const [routeError, setRouteError] = useState<string | null>(null);
+
+  // בחירה של עמדה אחרת (או ביטול) סוגרת את המסלול.
+  const select = useCallback((id: number | null) => {
+    setSelectedId(id);
+    setRouting(false);
+  }, []);
+
+  useEffect(() => {
+    setRoute(null);
+    setRouteError(null);
+    if (!routing || !selected || !coords) return;
+    const ctrl = new AbortController();
+    computeRoute(coords, { lat: selected.lat, lng: selected.lng }, ctrl.signal)
+      .then(setRoute)
+      .catch((e) => {
+        if (!ctrl.signal.aborted) setRouteError((e as Error).message);
+      });
+    return () => ctrl.abort();
+    // selected משתנה רק כשמחליפים עמדה, ואז routing כבר false.
+  }, [routing, selectedId, coords]);
 
   const locate = useCallback(async () => {
     setError(null);
@@ -111,11 +136,21 @@ export default function FindScreen() {
         </View>
       ) : view === 'map' ? (
         <View style={{ flex: 1 }}>
-          <StationMap me={coords} stations={stations} selectedId={selectedId} onSelect={setSelectedId} />
+          <StationMap
+            me={coords}
+            stations={stations}
+            selectedId={selectedId}
+            onSelect={select}
+            routePath={routing ? route?.path ?? null : null}
+          />
           {selected ? (
             <View style={styles.sheet} accessibilityLiveRegion="polite">
               <View style={styles.sheetInner}>
-                <StationCard station={selected} />
+                {routing ? (
+                  <RouteCard station={selected} route={route} error={routeError} onCancel={() => setRouting(false)} />
+                ) : (
+                  <StationCard station={selected} onRoute={() => setRouting(true)} />
+                )}
               </View>
             </View>
           ) : null}
@@ -146,9 +181,11 @@ export default function FindScreen() {
   );
 }
 
-function StationCard({ station: s }: { station: PublicStation }) {
-  // US-115: ניווט ב-Waze, בלי מפתח ובלי מפה בתוך האפליקציה.
-  const waze = `https://waze.com/ul?ll=${s.lat},${s.lng}&navigate=yes`;
+// US-115: ניווט ב-Waze.
+const wazeUrl = (s: PublicStation) => `https://waze.com/ul?ll=${s.lat},${s.lng}&navigate=yes`;
+
+// onRoute: במפה, הכפתור הראשי מציג את המסלול עם הזרם. ברשימה אין מפה, ולכן ישר Waze.
+function StationCard({ station: s, onRoute }: { station: PublicStation; onRoute?: () => void }) {
   const band = distanceBand(s.distance_km);
   return (
     <View style={[styles.card, { borderStartWidth: 4, borderStartColor: band.color }]}>
@@ -170,14 +207,87 @@ function StationCard({ station: s }: { station: PublicStation }) {
         {s.slow_points > 0 ? <Badge label={`${s.slow_points} רגילות`} /> : null}
         <Text style={[styles.muted, { marginStart: 'auto' }]}>{s.operator}</Text>
       </View>
-      <Pressable
-        accessibilityRole="link"
-        accessibilityLabel={`ניווט ב-Waze אל ${s.name}`}
-        onPress={() => Linking.openURL(waze)}
-        style={({ pressed }) => [styles.directions, pressed && { opacity: 0.7 }]}>
-        <Icon name={{ ios: 'arrow.triangle.turn.up.right.diamond.fill', android: 'directions', web: 'directions' }} size={18} color={colors.primaryDark} />
-        <Text style={styles.directionsText}>ניווט ב-Waze</Text>
-      </Pressable>
+      {onRoute ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`הצגת מסלול אל ${s.name}`}
+          onPress={onRoute}
+          style={({ pressed }) => [styles.routeBtn, pressed && { opacity: 0.8 }]}>
+          <Icon name={{ ios: 'bolt.fill', android: 'bolt', web: 'bolt' }} size={18} color="#fff" />
+          <Text style={styles.routeBtnText}>ניווט לעמדה</Text>
+        </Pressable>
+      ) : (
+        <WazeButton station={s} />
+      )}
+    </View>
+  );
+}
+
+function WazeButton({ station: s, primary }: { station: PublicStation; primary?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`נסיעה ב-Waze אל ${s.name}`}
+      onPress={() => Linking.openURL(wazeUrl(s))}
+      style={({ pressed }) => [primary ? styles.routeBtn : styles.directions, { flex: 1 }, pressed && { opacity: 0.8 }]}>
+      <Icon
+        name={{ ios: 'arrow.triangle.turn.up.right.diamond.fill', android: 'directions', web: 'directions' }}
+        size={18}
+        color={primary ? '#fff' : colors.primaryDark}
+      />
+      <Text style={primary ? styles.routeBtnText : styles.directionsText}>{primary ? 'נסיעה ב-Waze' : 'ניווט ב-Waze'}</Text>
+    </Pressable>
+  );
+}
+
+// הכרטיס בזמן ניווט: מרחק וזמן בכביש, Waze, וביטול.
+function RouteCard({
+  station: s,
+  route,
+  error,
+  onCancel,
+}: {
+  station: PublicStation;
+  route: Route | null;
+  error: string | null;
+  onCancel: () => void;
+}) {
+  return (
+    <View style={[styles.card, { borderStartWidth: 4, borderStartColor: colors.primaryDark }]}>
+      <Text style={styles.cardTitle} numberOfLines={1}>
+        {s.name}
+      </Text>
+      {route ? (
+        <View style={styles.routeStats}>
+          <View style={styles.stat}>
+            <Text style={styles.statValue}>{formatDuration(route.minutes)}</Text>
+            <Text style={styles.muted}>זמן נסיעה</Text>
+          </View>
+          <View style={styles.stat}>
+            <Text style={styles.statValue}>{route.distanceKm.toFixed(1)} ק״מ</Text>
+            <Text style={styles.muted}>בכביש</Text>
+          </View>
+        </View>
+      ) : error ? (
+        <Text style={styles.routeError} accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : (
+        <View style={styles.routeLoading}>
+          <ActivityIndicator color={colors.primary} />
+          <Text style={styles.muted}>מחשבים מסלול…</Text>
+        </View>
+      )}
+      <View style={styles.routeActions}>
+        <WazeButton station={s} primary />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="ביטול הניווט"
+          onPress={onCancel}
+          style={({ pressed }) => [styles.cancelBtn, pressed && { opacity: 0.7 }]}>
+          <Text style={styles.cancelText}>ביטול</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -256,4 +366,31 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   directionsText: { color: colors.primaryDark, fontWeight: '700', fontSize: 15 },
+  routeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: colors.primaryDark,
+    borderRadius: radius.md,
+    minHeight: 44,
+    paddingVertical: 11,
+  },
+  routeBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  routeStats: { flexDirection: 'row', gap: 12 },
+  stat: { flex: 1, backgroundColor: colors.primarySoft, borderRadius: radius.md, paddingVertical: 10, alignItems: 'center', gap: 2 },
+  statValue: { fontSize: 20, fontWeight: '800', color: colors.primaryDark },
+  routeLoading: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 },
+  routeError: { color: '#BE123C', fontSize: 14, fontWeight: '600' },
+  routeActions: { flexDirection: 'row', gap: 8 },
+  cancelBtn: {
+    minHeight: 44,
+    paddingHorizontal: 18,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancelText: { color: colors.text, fontWeight: '700', fontSize: 15 },
 });
