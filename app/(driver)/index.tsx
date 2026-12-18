@@ -1,31 +1,25 @@
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { StationMap } from '@/components/StationMap';
 import { EmptyState, Icon, PrimaryButton, colors, radius, shadow } from '@/components/ui';
+import { Band, DISTANCE_BANDS, distanceBand } from '@/lib/distance';
+import { Route, computeRoute, formatDuration } from '@/lib/maps/route';
 import { PublicStation, nearbyPublicStations } from '@/lib/publicStations';
 
 type Coords = { lat: number; lng: number };
 
-// US-113: צבע וכותרת לפי מרחק. 0–5 ירוק, 5–10 כתום, מעל 10 אדום.
-const DISTANCE_BANDS = [
-  { max: 5, label: '0–5 ק״מ', note: 'הכי קרוב', color: '#047857', soft: '#ECFDF5' },
-  { max: 10, label: 'מעל 5 ק״מ', note: 'תצטרכו לנסוע עוד קצת', color: '#B45309', soft: '#FFF7ED' },
-  { max: Infinity, label: 'מעל 10 ק״מ', note: 'הכי רחוק שאנחנו יכולים להציע', color: '#B91C1C', soft: '#FEF2F2' },
-];
-
 // עד כמה רחוק מחפשים עמדות.
 const MAX_RADIUS_KM = 30;
-
-type Band = (typeof DISTANCE_BANDS)[number];
 
 // כמה עמדות מציגים לכל היותר בכל טווח מרחק.
 const PER_BAND = 10;
 
-function distanceBand(km: number): Band {
-  return DISTANCE_BANDS.find((b) => km < b.max) ?? DISTANCE_BANDS[DISTANCE_BANDS.length - 1];
-}
+// המפה היא התצוגה הראשית באתר. בטלפון עדיין אין מפה, ולכן שם רק רשימה.
+const MAP_AVAILABLE = Platform.OS === 'web';
+type ViewMode = 'map' | 'list';
 
 // מחלק לטווחים (העמדות כבר ממוינות מהקרובה), ושומר עד PER_BAND בכל טווח.
 function groupByBand(stations: PublicStation[]) {
@@ -42,6 +36,33 @@ export default function FindScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sections = useMemo(() => groupByBand(stations), [stations]);
+  const [view, setView] = useState<ViewMode>(MAP_AVAILABLE ? 'map' : 'list');
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const selected = stations.find((s) => s.id === selectedId) ?? null;
+  // ניווט: המסלול לעמדה שנבחרה (שלב 2). routing = ביקשו מסלול לעמדה הזו.
+  const [routing, setRouting] = useState(false);
+  const [route, setRoute] = useState<Route | null>(null);
+  const [routeError, setRouteError] = useState<string | null>(null);
+
+  // בחירה של עמדה אחרת (או ביטול) סוגרת את המסלול.
+  const select = useCallback((id: number | null) => {
+    setSelectedId(id);
+    setRouting(false);
+  }, []);
+
+  useEffect(() => {
+    setRoute(null);
+    setRouteError(null);
+    if (!routing || !selected || !coords) return;
+    const ctrl = new AbortController();
+    computeRoute(coords, { lat: selected.lat, lng: selected.lng }, ctrl.signal)
+      .then(setRoute)
+      .catch((e) => {
+        if (!ctrl.signal.aborted) setRouteError((e as Error).message);
+      });
+    return () => ctrl.abort();
+    // selected משתנה רק כשמחליפים עמדה, ואז routing כבר false.
+  }, [routing, selectedId, coords]);
 
   const locate = useCallback(async () => {
     setError(null);
@@ -77,6 +98,20 @@ export default function FindScreen() {
         <Text style={styles.eyebrow}>עמדות טעינה</Text>
         <View style={styles.titleRow}>
           <Text style={styles.title} accessibilityRole="header">מצאו עמדת טעינה</Text>
+          {MAP_AVAILABLE ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={view === 'map' ? 'מעבר לרשימה' : 'מעבר למפה'}
+              onPress={() => setView(view === 'map' ? 'list' : 'map')}
+              style={({ pressed }) => [styles.viewBtn, pressed && { opacity: 0.7 }]}>
+              <Icon
+                name={view === 'map' ? { ios: 'list.bullet', android: 'list', web: 'list' } : { ios: 'map', android: 'map', web: 'map' }}
+                size={18}
+                color={colors.primaryDark}
+              />
+              <Text style={styles.viewBtnText}>{view === 'map' ? 'רשימה' : 'מפה'}</Text>
+            </Pressable>
+          ) : null}
           <Pressable accessibilityRole="button" accessibilityLabel="רענון המיקום שלי" onPress={locate} style={styles.locateBtn}>
             <Icon name={{ ios: 'location.fill', android: 'my_location', web: 'my_location' }} size={18} color={colors.primaryDark} />
           </Pressable>
@@ -98,6 +133,27 @@ export default function FindScreen() {
           <View style={{ paddingHorizontal: 24, paddingBottom: 32 }}>
             <PrimaryButton title="נסו שוב" icon={{ ios: 'location.fill', android: 'my_location', web: 'my_location' }} onPress={locate} />
           </View>
+        </View>
+      ) : view === 'map' ? (
+        <View style={{ flex: 1 }}>
+          <StationMap
+            me={coords}
+            stations={stations}
+            selectedId={selectedId}
+            onSelect={select}
+            routePath={routing ? route?.path ?? null : null}
+          />
+          {selected ? (
+            <View style={styles.sheet} accessibilityLiveRegion="polite">
+              <View style={styles.sheetInner}>
+                {routing ? (
+                  <RouteCard station={selected} route={route} error={routeError} onCancel={() => setRouting(false)} />
+                ) : (
+                  <StationCard station={selected} onRoute={() => setRouting(true)} />
+                )}
+              </View>
+            </View>
+          ) : null}
         </View>
       ) : (
         <SectionList
@@ -125,9 +181,11 @@ export default function FindScreen() {
   );
 }
 
-function StationCard({ station: s }: { station: PublicStation }) {
-  // US-115: ניווט ב-Waze, בלי מפתח ובלי מפה בתוך האפליקציה.
-  const waze = `https://waze.com/ul?ll=${s.lat},${s.lng}&navigate=yes`;
+// US-115: ניווט ב-Waze.
+const wazeUrl = (s: PublicStation) => `https://waze.com/ul?ll=${s.lat},${s.lng}&navigate=yes`;
+
+// onRoute: במפה, הכפתור הראשי מציג את המסלול עם הזרם. ברשימה אין מפה, ולכן ישר Waze.
+function StationCard({ station: s, onRoute }: { station: PublicStation; onRoute?: () => void }) {
   const band = distanceBand(s.distance_km);
   return (
     <View style={[styles.card, { borderStartWidth: 4, borderStartColor: band.color }]}>
@@ -149,14 +207,87 @@ function StationCard({ station: s }: { station: PublicStation }) {
         {s.slow_points > 0 ? <Badge label={`${s.slow_points} רגילות`} /> : null}
         <Text style={[styles.muted, { marginStart: 'auto' }]}>{s.operator}</Text>
       </View>
-      <Pressable
-        accessibilityRole="link"
-        accessibilityLabel={`ניווט ב-Waze אל ${s.name}`}
-        onPress={() => Linking.openURL(waze)}
-        style={({ pressed }) => [styles.directions, pressed && { opacity: 0.7 }]}>
-        <Icon name={{ ios: 'arrow.triangle.turn.up.right.diamond.fill', android: 'directions', web: 'directions' }} size={18} color={colors.primaryDark} />
-        <Text style={styles.directionsText}>ניווט ב-Waze</Text>
-      </Pressable>
+      {onRoute ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`הצגת מסלול אל ${s.name}`}
+          onPress={onRoute}
+          style={({ pressed }) => [styles.routeBtn, pressed && { opacity: 0.8 }]}>
+          <Icon name={{ ios: 'bolt.fill', android: 'bolt', web: 'bolt' }} size={18} color="#fff" />
+          <Text style={styles.routeBtnText}>ניווט לעמדה</Text>
+        </Pressable>
+      ) : (
+        <WazeButton station={s} />
+      )}
+    </View>
+  );
+}
+
+function WazeButton({ station: s, primary }: { station: PublicStation; primary?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`נסיעה ב-Waze אל ${s.name}`}
+      onPress={() => Linking.openURL(wazeUrl(s))}
+      style={({ pressed }) => [primary ? styles.routeBtn : styles.directions, { flex: 1 }, pressed && { opacity: 0.8 }]}>
+      <Icon
+        name={{ ios: 'arrow.triangle.turn.up.right.diamond.fill', android: 'directions', web: 'directions' }}
+        size={18}
+        color={primary ? '#fff' : colors.primaryDark}
+      />
+      <Text style={primary ? styles.routeBtnText : styles.directionsText}>{primary ? 'נסיעה ב-Waze' : 'ניווט ב-Waze'}</Text>
+    </Pressable>
+  );
+}
+
+// הכרטיס בזמן ניווט: מרחק וזמן בכביש, Waze, וביטול.
+function RouteCard({
+  station: s,
+  route,
+  error,
+  onCancel,
+}: {
+  station: PublicStation;
+  route: Route | null;
+  error: string | null;
+  onCancel: () => void;
+}) {
+  return (
+    <View style={[styles.card, { borderStartWidth: 4, borderStartColor: colors.primaryDark }]}>
+      <Text style={styles.cardTitle} numberOfLines={1}>
+        {s.name}
+      </Text>
+      {route ? (
+        <View style={styles.routeStats}>
+          <View style={styles.stat}>
+            <Text style={styles.statValue}>{formatDuration(route.minutes)}</Text>
+            <Text style={styles.muted}>זמן נסיעה</Text>
+          </View>
+          <View style={styles.stat}>
+            <Text style={styles.statValue}>{route.distanceKm.toFixed(1)} ק״מ</Text>
+            <Text style={styles.muted}>בכביש</Text>
+          </View>
+        </View>
+      ) : error ? (
+        <Text style={styles.routeError} accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : (
+        <View style={styles.routeLoading}>
+          <ActivityIndicator color={colors.primary} />
+          <Text style={styles.muted}>מחשבים מסלול…</Text>
+        </View>
+      )}
+      <View style={styles.routeActions}>
+        <WazeButton station={s} primary />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="ביטול הניווט"
+          onPress={onCancel}
+          style={({ pressed }) => [styles.cancelBtn, pressed && { opacity: 0.7 }]}>
+          <Text style={styles.cancelText}>ביטול</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -186,9 +317,21 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 14, gap: 6 },
   eyebrow: { fontSize: 12, fontWeight: '700', color: colors.primaryDark, letterSpacing: 1 },
   title: { fontSize: 32, fontWeight: '800', color: colors.text, letterSpacing: -0.8 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  locateBtn: {
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  viewBtn: {
     marginStart: 'auto',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 44,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+  },
+  viewBtnText: { color: colors.primaryDark, fontWeight: '700', fontSize: 15 },
+  sheet: { position: 'absolute', start: 0, end: 0, bottom: 12, paddingHorizontal: 12, alignItems: 'center' },
+  sheetInner: { width: '100%', maxWidth: 520 },
+  locateBtn: {
     width: 44,
     height: 44,
     borderRadius: radius.pill,
@@ -223,4 +366,31 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   directionsText: { color: colors.primaryDark, fontWeight: '700', fontSize: 15 },
+  routeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: colors.primaryDark,
+    borderRadius: radius.md,
+    minHeight: 44,
+    paddingVertical: 11,
+  },
+  routeBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  routeStats: { flexDirection: 'row', gap: 12 },
+  stat: { flex: 1, backgroundColor: colors.primarySoft, borderRadius: radius.md, paddingVertical: 10, alignItems: 'center', gap: 2 },
+  statValue: { fontSize: 20, fontWeight: '800', color: colors.primaryDark },
+  routeLoading: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 },
+  routeError: { color: '#BE123C', fontSize: 14, fontWeight: '600' },
+  routeActions: { flexDirection: 'row', gap: 8 },
+  cancelBtn: {
+    minHeight: 44,
+    paddingHorizontal: 18,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancelText: { color: colors.text, fontWeight: '700', fontSize: 15 },
 });
