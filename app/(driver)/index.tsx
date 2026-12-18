@@ -1,31 +1,24 @@
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { StationMap } from '@/components/StationMap';
 import { EmptyState, Icon, PrimaryButton, colors, radius, shadow } from '@/components/ui';
+import { Band, DISTANCE_BANDS, distanceBand } from '@/lib/distance';
 import { PublicStation, nearbyPublicStations } from '@/lib/publicStations';
 
 type Coords = { lat: number; lng: number };
 
-// US-113: צבע וכותרת לפי מרחק. 0–5 ירוק, 5–10 כתום, מעל 10 אדום.
-const DISTANCE_BANDS = [
-  { max: 5, label: '0–5 ק״מ', note: 'הכי קרוב', color: '#047857', soft: '#ECFDF5' },
-  { max: 10, label: 'מעל 5 ק״מ', note: 'תצטרכו לנסוע עוד קצת', color: '#B45309', soft: '#FFF7ED' },
-  { max: Infinity, label: 'מעל 10 ק״מ', note: 'הכי רחוק שאנחנו יכולים להציע', color: '#B91C1C', soft: '#FEF2F2' },
-];
-
 // עד כמה רחוק מחפשים עמדות.
 const MAX_RADIUS_KM = 30;
-
-type Band = (typeof DISTANCE_BANDS)[number];
 
 // כמה עמדות מציגים לכל היותר בכל טווח מרחק.
 const PER_BAND = 10;
 
-function distanceBand(km: number): Band {
-  return DISTANCE_BANDS.find((b) => km < b.max) ?? DISTANCE_BANDS[DISTANCE_BANDS.length - 1];
-}
+// המפה היא התצוגה הראשית באתר. בטלפון עדיין אין מפה, ולכן שם רק רשימה.
+const MAP_AVAILABLE = Platform.OS === 'web';
+type ViewMode = 'map' | 'list';
 
 // מחלק לטווחים (העמדות כבר ממוינות מהקרובה), ושומר עד PER_BAND בכל טווח.
 function groupByBand(stations: PublicStation[]) {
@@ -42,6 +35,9 @@ export default function FindScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sections = useMemo(() => groupByBand(stations), [stations]);
+  const [view, setView] = useState<ViewMode>(MAP_AVAILABLE ? 'map' : 'list');
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const selected = stations.find((s) => s.id === selectedId) ?? null;
 
   const locate = useCallback(async () => {
     setError(null);
@@ -77,6 +73,20 @@ export default function FindScreen() {
         <Text style={styles.eyebrow}>עמדות טעינה</Text>
         <View style={styles.titleRow}>
           <Text style={styles.title} accessibilityRole="header">מצאו עמדת טעינה</Text>
+          {MAP_AVAILABLE ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={view === 'map' ? 'מעבר לרשימה' : 'מעבר למפה'}
+              onPress={() => setView(view === 'map' ? 'list' : 'map')}
+              style={({ pressed }) => [styles.viewBtn, pressed && { opacity: 0.7 }]}>
+              <Icon
+                name={view === 'map' ? { ios: 'list.bullet', android: 'list', web: 'list' } : { ios: 'map', android: 'map', web: 'map' }}
+                size={18}
+                color={colors.primaryDark}
+              />
+              <Text style={styles.viewBtnText}>{view === 'map' ? 'רשימה' : 'מפה'}</Text>
+            </Pressable>
+          ) : null}
           <Pressable accessibilityRole="button" accessibilityLabel="רענון המיקום שלי" onPress={locate} style={styles.locateBtn}>
             <Icon name={{ ios: 'location.fill', android: 'my_location', web: 'my_location' }} size={18} color={colors.primaryDark} />
           </Pressable>
@@ -98,6 +108,17 @@ export default function FindScreen() {
           <View style={{ paddingHorizontal: 24, paddingBottom: 32 }}>
             <PrimaryButton title="נסו שוב" icon={{ ios: 'location.fill', android: 'my_location', web: 'my_location' }} onPress={locate} />
           </View>
+        </View>
+      ) : view === 'map' ? (
+        <View style={{ flex: 1 }}>
+          <StationMap me={coords} stations={stations} selectedId={selectedId} onSelect={setSelectedId} />
+          {selected ? (
+            <View style={styles.sheet} accessibilityLiveRegion="polite">
+              <View style={styles.sheetInner}>
+                <StationCard station={selected} />
+              </View>
+            </View>
+          ) : null}
         </View>
       ) : (
         <SectionList
@@ -186,9 +207,21 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 14, gap: 6 },
   eyebrow: { fontSize: 12, fontWeight: '700', color: colors.primaryDark, letterSpacing: 1 },
   title: { fontSize: 32, fontWeight: '800', color: colors.text, letterSpacing: -0.8 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  locateBtn: {
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  viewBtn: {
     marginStart: 'auto',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 44,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+  },
+  viewBtnText: { color: colors.primaryDark, fontWeight: '700', fontSize: 15 },
+  sheet: { position: 'absolute', start: 0, end: 0, bottom: 12, paddingHorizontal: 12, alignItems: 'center' },
+  sheetInner: { width: '100%', maxWidth: 520 },
+  locateBtn: {
     width: 44,
     height: 44,
     borderRadius: radius.pill,
