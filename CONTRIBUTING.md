@@ -4,7 +4,8 @@ Two people, one stage at a time. The plan is in [docs/WORKPLAN.md](docs/WORKPLAN
 
 ## Branches
 
-- `main` is always working and is what the live site runs. Nobody pushes to it directly.
+- `main` is always working and is what the live site runs. Shahar and Yagel have the same permissions:
+  both may push and merge to it, without the other's approval.
 - One branch per person per stage: `stage-<n>/<a|b>-<short-name>`, e.g. `stage-2/a-add-station`.
 - Start every branch from the latest `main`:
 
@@ -14,8 +15,8 @@ git checkout main && git pull && git checkout -b stage-2/a-add-station
 
 ## Pull requests
 
-- Open a PR into `main` when your part works. Vercel posts a preview link on the PR: test there.
-- The other person reviews and merges. Keep PRs small; split a stage into several PRs if needed.
+- For a bigger change, open a PR into `main` when your part works. Vercel posts a preview link on the PR: test there.
+- Merge your own PR when it works. A review by the other person is welcome, not required. Keep PRs small; split a stage into several PRs if needed.
 - PR title = what it does; description lists the user stories it covers (`US-44, US-45`).
 
 ## Commits
@@ -48,7 +49,7 @@ npx supabase migration new add_stations
 ```
 
 - Never edit a migration that is already on `main`; add a new one instead.
-- Apply to the cloud after the PR is merged: `npx supabase db push`.
+- Apply to the cloud after the change is on `main`: `npx supabase db push`.
 
 ## Code layout
 
@@ -59,8 +60,8 @@ npx supabase migration new add_stations
 
 ### New files
 
-- **Agree on the name first.** Before creating a file, propose its folder, name and purpose; Shahar
-  decides the name. This applies to AI assistants too.
+- **Agree on the name first.** Before creating a file, an AI assistant proposes its folder, name and purpose,
+  and the person it works for (Shahar or Yagel) decides.
 - **Group by topic, with the same folder name everywhere.** Admin, for example: `app/admin/` (screens),
   `components/admin/` (UI parts), `lib/admin/` (data access). In `app/` the file name is also the page URL.
 - **Start each new file with a short comment in Hebrew:** what it does and which story it covers.
@@ -69,7 +70,7 @@ npx supabase migration new add_stations
 
 - Give it the stage section from WORKPLAN and the story IDs, not the whole plan.
 - Ask it to touch only your folders for that stage.
-- Before you open a PR: run `npm run typecheck`, click through the stories on the preview link,
+- Before you push to `main` or merge: pull the latest `main`, run `npm run typecheck`, click through the stories,
   and read the diff yourself so you know what changed.
 
 ## Adding or changing stories
