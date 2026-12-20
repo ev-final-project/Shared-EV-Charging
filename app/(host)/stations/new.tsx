@@ -7,7 +7,8 @@ import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
 import { MapPicker, Point } from '@/components/MapPicker';
 import { BackButton } from '@/components/nav';
 import { Chip, EmptyState, Field, FormScreen, Message, PrimaryButton, colors, radius, styles } from '@/components/ui';
-import { getMyProfile } from '@/lib/profile';
+import { peek } from '@/lib/cache';
+import { Profile, getMyProfile } from '@/lib/profile';
 import {
   CONNECTORS,
   Connector,
@@ -31,7 +32,7 @@ const EMPTY = { name: '', description: '', area: '', address: '', power: '', pri
 const toNumber = (text: string) => (text.trim() ? Number(text.trim().replace(',', '.')) : NaN);
 
 export default function NewStationScreen() {
-  const [isHost, setIsHost] = useState<boolean | null>(null);
+  const [isHost, setIsHost] = useState<boolean | null>(() => peek<Profile>('profile')?.is_host ?? null);
   const [form, setForm] = useState(EMPTY);
   const [connector, setConnector] = useState<Connector>('type2');
   const [point, setPoint] = useState<Point | null>(null);

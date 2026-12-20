@@ -5,14 +5,17 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Field, FormScreen, Message, PrimaryButton, colors, styles } from '@/components/ui';
+import { peek } from '@/lib/cache';
 import { Profile, getMyProfile, updateMyProfile, uploadAvatar } from '@/lib/profile';
 
 const PHONE_RE = /^\+?[0-9\s-]{7,15}$/;
 
 export default function EditProfileScreen() {
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
+  // הטופס נפתח מלא מיד מהזיכרון, ומתעדכן אם השרת מחזיר משהו חדש.
+  const cached = peek<Profile>('profile');
+  const [profile, setProfile] = useState<Profile | null>(cached ?? null);
+  const [fullName, setFullName] = useState(cached && cached.full_name !== 'unknown' ? cached.full_name : '');
+  const [phone, setPhone] = useState(cached?.phone ?? '');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -21,6 +24,8 @@ export default function EditProfileScreen() {
     getMyProfile()
       .then((p) => {
         setProfile(p);
+        // לא דורסים מה שהמשתמש כבר התחיל להקליד בטופס שנפתח מהזיכרון.
+        if (cached) return;
         setFullName(p.full_name === 'unknown' ? '' : p.full_name);
         setPhone(p.phone ?? '');
       })

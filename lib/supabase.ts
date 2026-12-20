@@ -21,3 +21,10 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     detectSessionInUrl: Platform.OS === 'web',
   },
 });
+
+// המשתמש המחובר מתוך הסשן שנשמר במכשיר, בלי בקשה לשרת (getUser() פונה לשרת בכל קריאה).
+// מתאים לדעת "מי אני" במסכים; ההרשאות עצמן נבדקות במסד בכל שאילתה.
+export async function currentUser() {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.user ?? null;
+}

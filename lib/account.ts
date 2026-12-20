@@ -1,5 +1,5 @@
 // מחיקת החשבון שלי (US-119): קודם הקבצים שלי באחסון, אחר כך המשתמש עצמו, ואז התנתקות.
-import { supabase } from '@/lib/supabase';
+import { currentUser, supabase } from '@/lib/supabase';
 
 // בכל באקט הקבצים שלי נמצאים בתיקייה <user id>/...
 const BUCKETS = ['avatars', 'station-photos', 'verification-docs'];
@@ -30,15 +30,15 @@ async function deleteMyFiles(userId: string) {
 }
 
 export async function deleteMyAccount(): Promise<void> {
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) throw new Error('לא מחוברים.');
+  const user = await currentUser();
+  if (!user) throw new Error('לא מחוברים.');
 
   // אותה בדיקה כמו במסד, לפני שמוחקים קבצים: האדמין האחרון לא נמחק. אדמין רואה את כל הפרופילים.
   const { data: admins } = await supabase.from('profiles').select('id').eq('role', 'admin');
-  if (admins?.length === 1 && admins[0].id === data.user.id) throw new Error(LAST_ADMIN);
+  if (admins?.length === 1 && admins[0].id === user.id) throw new Error(LAST_ADMIN);
 
   // קבצים קודם, כל עוד המשתמש קיים. אם זה נכשל, לא מוחקים את החשבון ומבקשים לנסות שוב.
-  await deleteMyFiles(data.user.id);
+  await deleteMyFiles(user.id);
 
   const { error } = await supabase.rpc('delete_my_account');
   if (error) {

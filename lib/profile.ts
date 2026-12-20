@@ -1,5 +1,6 @@
 import type { NotifyLevel } from '@/lib/notifications';
-import { supabase } from '@/lib/supabase';
+import { peek, put } from '@/lib/cache';
+import { currentUser, supabase } from '@/lib/supabase';
 
 export type Profile = {
   id: string;
@@ -15,9 +16,9 @@ export type Profile = {
 export type ProfileUpdate = Partial<Pick<Profile, 'full_name' | 'avatar_url' | 'phone' | 'notify_level'>>;
 
 async function myId(): Promise<string> {
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) throw new Error('לא מחוברים.');
-  return data.user.id;
+  const user = await currentUser();
+  if (!user) throw new Error('לא מחוברים.');
+  return user.id;
 }
 
 export async function getMyProfile(): Promise<Profile> {
@@ -28,6 +29,7 @@ export async function getMyProfile(): Promise<Profile> {
     .eq('id', id)
     .single();
   if (error) throw error;
+  put('profile', data);
   return data;
 }
 
@@ -35,6 +37,8 @@ export async function updateMyProfile(changes: ProfileUpdate): Promise<void> {
   const id = await myId();
   const { error } = await supabase.from('profiles').update(changes).eq('id', id);
   if (error) throw error;
+  const cached = peek<Profile>('profile');
+  if (cached) put('profile', { ...cached, ...changes });
 }
 
 // Uploads a picked image to avatars/<user id>/... and saves its public URL on the profile.

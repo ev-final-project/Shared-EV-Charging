@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { I18nManager, Platform } from 'react-native';
 
 import { NotificationsProvider } from '@/components/NotificationsProvider';
+import { clearCache } from '@/lib/cache';
 import { supabase } from '@/lib/supabase';
 
 export { ErrorBoundary } from 'expo-router';
@@ -55,7 +56,11 @@ export default function RootLayout() {
       setSession(data.session);
       setReady(true);
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => setSession(newSession));
+    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      // משתמש אחר (או אף אחד): לא מציגים נתונים של הקודם.
+      if (!newSession) clearCache();
+      setSession(newSession);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 

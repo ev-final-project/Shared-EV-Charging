@@ -13,6 +13,8 @@ export default function DriverLayout() {
   return (
     <Tabs
       screenOptions={{
+        // מעבר רך בין הטאבים במקום קפיצה.
+        animation: 'fade',
         tabBarActiveTintColor: colors.primaryDark,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {

@@ -1,7 +1,8 @@
 import { SymbolView, SymbolViewProps } from 'expo-symbols';
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -173,6 +174,27 @@ export function ListRow({ icon, label, onPress, danger }: { icon: IconName; labe
       <Text style={[styles.rowLabel, { color }]}>{label}</Text>
       {danger ? null : <Icon name={{ ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' }} size={18} color="#98A2B3" />}
     </Pressable>
+  );
+}
+
+// מקום שמור לתוכן שעוד נטען: מלבן אפור שמהבהב בעדינות, במקום מסך ריק.
+export function Skeleton({ width = '100%', height = 16, radius: r = 8, style }: { width?: number | `${number}%`; height?: number; radius?: number; style?: ViewStyle }) {
+  const pulse = useRef(new Animated.Value(0.5)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: Platform.OS !== 'web' }),
+        Animated.timing(pulse, { toValue: 0.5, duration: 700, useNativeDriver: Platform.OS !== 'web' }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+  return (
+    <Animated.View
+      accessibilityLabel="טוען"
+      style={[{ width, height, borderRadius: r, backgroundColor: colors.border, opacity: pulse }, style]}
+    />
   );
 }
 

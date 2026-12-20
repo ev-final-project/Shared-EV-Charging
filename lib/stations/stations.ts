@@ -1,6 +1,6 @@
 // שמירה של עמדות מארחים: פרטים, מיקום מדויק, תמונות ופרסום (US-44 עד US-48, US-50).
 // ההרשאות נאכפות במסד הנתונים: רק מארח מאושר מוסיף, ורק לעמדות שלו.
-import { supabase } from '@/lib/supabase';
+import { currentUser, supabase } from '@/lib/supabase';
 
 const BUCKET = 'station-photos';
 
@@ -48,10 +48,10 @@ export async function saveLocation(stationId: string, location: StationLocation)
 }
 
 export async function addPhoto(stationId: string, uri: string, mimeType: string): Promise<void> {
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) throw new Error('לא מחוברים.');
+  const user = await currentUser();
+  if (!user) throw new Error('לא מחוברים.');
   const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${mimeType.split('/')[1]}`;
-  const path = `${data.user.id}/${stationId}/${name}`;
+  const path = `${user.id}/${stationId}/${name}`;
   const body = await (await fetch(uri)).arrayBuffer();
   const { error } = await supabase.storage.from(BUCKET).upload(path, body, { contentType: mimeType });
   if (error) throw error;

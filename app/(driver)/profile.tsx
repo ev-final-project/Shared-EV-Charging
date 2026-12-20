@@ -1,33 +1,37 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { router } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { DeleteAccountDialog } from '@/components/DeleteAccountDialog';
-import { ListRow, Message, colors, radius, shadow } from '@/components/ui';
+import { ListRow, Message, Skeleton, colors, radius, shadow } from '@/components/ui';
+import { useCached } from '@/lib/cache';
 import { Profile, getMyProfile } from '@/lib/profile';
-import { supabase } from '@/lib/supabase';
+import { currentUser, supabase } from '@/lib/supabase';
+
+const getEmail = async () => (await currentUser())?.email ?? '';
 
 export default function ProfileScreen() {
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [email, setEmail] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  // מה שכבר נטען מוצג מיד, ומתרענן ברקע (גם בחזרה מעריכת הפרופיל).
+  const { data: profile, error } = useCached<Profile>('profile', getMyProfile);
+  const { data: email } = useCached<string>('email', getEmail);
   const [deleting, setDeleting] = useState(false);
-
-  // Reload when coming back from Edit profile.
-  useFocusEffect(
-    useCallback(() => {
-      getMyProfile().then(setProfile).catch((e) => setError(e.message));
-      supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? ''));
-    }, []),
-  );
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={s.content}>
       <View style={s.header}>
-        <Avatar url={profile?.avatar_url ?? null} name={profile?.full_name ?? ''} size={88} />
-        <Text style={s.name}>{profile?.full_name ?? ' '}</Text>
-        <Text style={s.muted}>{email}</Text>
+        {profile ? (
+          <>
+            <Avatar url={profile.avatar_url} name={profile.full_name} size={88} />
+            <Text style={s.name}>{profile.full_name}</Text>
+          </>
+        ) : (
+          <>
+            <Skeleton width={88} height={88} radius={44} />
+            <Skeleton width={160} height={24} style={{ marginTop: 14 }} />
+          </>
+        )}
+        {email ? <Text style={s.muted}>{email}</Text> : <Skeleton width={190} height={16} style={{ marginTop: 4 }} />}
         {profile?.phone ? <Text style={s.muted}>{profile.phone}</Text> : null}
       </View>
       <Message text={error} />

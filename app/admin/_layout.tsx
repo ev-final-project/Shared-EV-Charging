@@ -6,10 +6,15 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { innerStackOptions } from '@/components/nav';
 import { colors } from '@/components/ui';
-import { getMyProfile } from '@/lib/profile';
+import { peek } from '@/lib/cache';
+import { Profile, getMyProfile } from '@/lib/profile';
 
 export default function AdminLayout() {
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  // מהזיכרון אם כבר נטען, כדי שלא יופיע מסך טעינה בכל כניסה.
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(() => {
+    const cached = peek<Profile>('profile');
+    return cached ? cached.role === 'admin' : null;
+  });
 
   useEffect(() => {
     getMyProfile()

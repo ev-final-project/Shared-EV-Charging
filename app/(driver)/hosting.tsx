@@ -1,10 +1,10 @@
 // טאב "אירוח": במקום מעבר בין מצב נהג למצב מארח. מציג את מה שמתאים למשתמש עכשיו:
 // אימות זהות, סטטוס הבקשה מול האדמין, בקשה להפוך למארח, או העמדות שלי (US-08, US-10, US-51, US-96 עד US-99).
-import { Href, router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Href, router } from 'expo-router';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { EmptyState, Message, PrimaryButton, colors, radius, shadow } from '@/components/ui';
+import { EmptyState, Message, PrimaryButton, Skeleton, colors, radius, shadow } from '@/components/ui';
+import { useCached } from '@/lib/cache';
 import { HostingStatus, VerificationRequest, getHostingStatus } from '@/lib/verification/verification';
 
 type IconName = Parameters<typeof EmptyState>[0]['icon'];
@@ -78,21 +78,22 @@ function viewFor(s: HostingStatus): HostingView {
 }
 
 export default function HostingScreen() {
-  const [status, setStatus] = useState<HostingStatus | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  // טוענים מחדש בכל כניסה לטאב, כדי לראות החלטה חדשה של האדמין.
-  useFocusEffect(
-    useCallback(() => {
-      setError(null);
-      getHostingStatus().then(setStatus).catch((e) => setError(e.message));
-    }, []),
-  );
+  // מוצג מיד ממה שכבר נטען, ומתרענן בכל כניסה לטאב כדי לראות החלטה חדשה של האדמין.
+  const { data: status, error } = useCached<HostingStatus>('hosting', getHostingStatus);
 
   if (!status) {
     return (
-      <View style={s.center}>
-        {error ? <Message text={error} /> : <ActivityIndicator color={colors.primaryDark} accessibilityLabel="טוען" />}
+      <View style={[s.content, { flex: 1, backgroundColor: colors.bg }]}>
+        {error ? (
+          <Message text={error} />
+        ) : (
+          <View style={[s.card, { alignItems: 'center', paddingVertical: 32 }]}>
+            <Skeleton width={72} height={72} radius={24} />
+            <Skeleton width={200} height={20} />
+            <Skeleton width={260} height={14} />
+            <Skeleton height={52} radius={14} style={{ marginTop: 8 }} />
+          </View>
+        )}
       </View>
     );
   }

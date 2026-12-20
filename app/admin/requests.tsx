@@ -1,24 +1,16 @@
 // רשימת הבקשות שמחכות לאדמין, מהישנה לחדשה (US-100, US-101).
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { router } from 'expo-router';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text } from 'react-native';
 
 import { EmptyState, Message, colors, radius, shadow } from '@/components/ui';
+import { useCached } from '@/lib/cache';
 import { KIND_LABEL, VerificationRequest, listPendingRequests } from '@/lib/admin/requests';
 
 export default function AdminRequestsScreen() {
-  const [requests, setRequests] = useState<VerificationRequest[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  // נטען מחדש גם בחזרה ממסך הפרטים.
-  useFocusEffect(
-    useCallback(() => {
-      setError(null);
-      listPendingRequests()
-        .then(setRequests)
-        .catch(() => setError('לא הצלחנו לטעון את הבקשות. נסו שוב.'));
-    }, []),
-  );
+  // מוצג מיד ממה שכבר נטען, ומתרענן בכל כניסה (גם בחזרה ממסך הפרטים).
+  const { data, error: loadError } = useCached<VerificationRequest[]>('admin-requests', listPendingRequests);
+  const requests = data ?? null;
+  const error = loadError ? 'לא הצלחנו לטעון את הבקשות. נסו שוב.' : null;
 
   return (
     <FlatList

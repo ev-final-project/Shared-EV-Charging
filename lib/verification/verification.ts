@@ -2,7 +2,8 @@
 import * as ImagePicker from 'expo-image-picker';
 
 import { getMyProfile } from '@/lib/profile';
-import { supabase } from '@/lib/supabase';
+import { put } from '@/lib/cache';
+import { currentUser, supabase } from '@/lib/supabase';
 
 export type RequestKind = 'identity' | 'host';
 export type RequestStatus = 'pending' | 'approved' | 'rejected';
@@ -33,12 +34,14 @@ export async function getHostingStatus(): Promise<HostingStatus> {
   ]);
   if (error) throw error;
   const requests = (data ?? []) as VerificationRequest[];
-  return {
+  const status = {
     identityVerified: profile.identity_verified,
     isHost: profile.is_host,
     identityRequest: requests.find((r) => r.kind === 'identity') ?? null,
     hostRequest: requests.find((r) => r.kind === 'host') ?? null,
   };
+  put('hosting', status);
+  return status;
 }
 
 // ---------- הגשת בקשה (US-96, US-98, US-99) ----------
@@ -68,13 +71,13 @@ export async function pickDocuments(room: number): Promise<{ docs: PickedDoc[]; 
 
 // מעלה את הקבצים לתיקייה של המשתמש בבאקט הפרטי, ויוצר בקשה. המסד בודק שמותר להגיש.
 export async function submitRequest(kind: RequestKind, docs: PickedDoc[], address?: string): Promise<void> {
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) throw new Error('לא מחוברים.');
+  const user = await currentUser();
+  if (!user) throw new Error('לא מחוברים.');
   const stamp = Date.now();
   const paths: string[] = [];
   for (const [i, doc] of docs.entries()) {
     const ext = doc.mimeType.split('/')[1] ?? 'jpg';
-    const path = `${auth.user.id}/${kind}-${stamp}-${i + 1}.${ext}`;
+    const path = `${user.id}/${kind}-${stamp}-${i + 1}.${ext}`;
     const body = await (await fetch(doc.uri)).arrayBuffer();
     const { error } = await supabase.storage.from(BUCKET).upload(path, body, { contentType: doc.mimeType });
     if (error) throw new Error('העלאת הקובץ נכשלה. נסו שוב.');
