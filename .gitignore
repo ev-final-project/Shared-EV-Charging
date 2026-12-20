@@ -46,3 +46,6 @@ yarn-error.*
 supabase/.branches
 supabase/.temp
 dist/
+
+# Cloudflare
+.wrangler/
