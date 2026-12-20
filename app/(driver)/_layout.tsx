@@ -1,6 +1,8 @@
 import { Tabs } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { View } from 'react-native';
 
+import { NotificationBell } from '@/components/NotificationBell';
 import { colors } from '@/components/ui';
 
 // הטאבים של האפליקציה. אין מעבר בין מצבים: האירוח הוא טאב (ראו hosting.tsx).
@@ -15,6 +17,11 @@ export default function DriverLayout() {
         headerStyle: { backgroundColor: colors.bg },
         headerShadowVisible: false,
         headerTitleStyle: { fontSize: 18, fontWeight: '700', color: colors.text },
+        headerRight: () => (
+          <View style={{ paddingHorizontal: 12 }}>
+            <NotificationBell />
+          </View>
+        ),
       }}>
       <Tabs.Screen
         name="index"

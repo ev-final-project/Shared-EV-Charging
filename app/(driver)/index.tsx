@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { NotificationBell } from '@/components/NotificationBell';
 import { StationMap } from '@/components/StationMap';
 import { EmptyState, Icon, PrimaryButton, colors, radius, shadow } from '@/components/ui';
 import { Band, DISTANCE_BANDS, distanceBand } from '@/lib/distance';
@@ -115,6 +116,7 @@ export default function FindScreen() {
           <Pressable accessibilityRole="button" accessibilityLabel="רענון המיקום שלי" onPress={locate} style={styles.locateBtn}>
             <Icon name={{ ios: 'location.fill', android: 'my_location', web: 'my_location' }} size={18} color={colors.primaryDark} />
           </Pressable>
+          <NotificationBell />
         </View>
       </View>
 

@@ -1,3 +1,4 @@
+import type { NotifyLevel } from '@/lib/notifications';
 import { supabase } from '@/lib/supabase';
 
 export type Profile = {
@@ -8,9 +9,10 @@ export type Profile = {
   is_host: boolean;
   identity_verified: boolean;
   role: 'user' | 'admin';
+  notify_level: NotifyLevel;
 };
 
-export type ProfileUpdate = Partial<Pick<Profile, 'full_name' | 'avatar_url' | 'phone'>>;
+export type ProfileUpdate = Partial<Pick<Profile, 'full_name' | 'avatar_url' | 'phone' | 'notify_level'>>;
 
 async function myId(): Promise<string> {
   const { data } = await supabase.auth.getUser();
@@ -22,7 +24,7 @@ export async function getMyProfile(): Promise<Profile> {
   const id = await myId();
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, full_name, avatar_url, phone, is_host, identity_verified, role')
+    .select('id, full_name, avatar_url, phone, is_host, identity_verified, role, notify_level')
     .eq('id', id)
     .single();
   if (error) throw error;

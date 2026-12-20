@@ -42,6 +42,12 @@ export default function ProfileScreen() {
         <ListRow icon={{ ios: 'person.fill', android: 'person', web: 'person' }} label="עריכת פרופיל" onPress={() => router.push('/profile/edit')} />
         <View style={s.divider} />
         <ListRow icon={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} label="שינוי סיסמה" onPress={() => router.push('/profile/new-password')} />
+        <View style={s.divider} />
+        <ListRow
+          icon={{ ios: 'bell.fill', android: 'notifications', web: 'notifications' }}
+          label="הגדרות עדכונים"
+          onPress={() => router.push('/profile/notifications')}
+        />
       </View>
       <View style={s.group}>
         <ListRow
