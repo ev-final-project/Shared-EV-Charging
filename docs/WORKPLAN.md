@@ -115,7 +115,7 @@ file_paths, status `pending|approved|rejected`, reason, reviewed_by, reviewed_at
 ### החלטות אחרי בדיקה
 
 - **ניווט:** קישור Waze ‏(`https://waze.com/ul?ll=<lat>,<lng>&navigate=yes`). חינם ובלי מפתח; פותח את Waze, לא מציג מפה בתוך האפליקציה.
-- **מפה בתוך האפליקציה (שלב 4):** ‏MapLibre עם OpenFreeMap. חינם, בלי מפתח ובלי הרשמה.
+- **מפה בתוך האפליקציה (שלב 4):** ‏Google Maps בלבד, בכל האפליקציה: מפה, מסלול וחיפוש כתובת. דורש מפתח (`EXPO_PUBLIC_GOOGLE_MAPS_KEY`); יש מכסה חינמית חודשית.
 - **זיהוי תעודה (US-116):** קודם אישור ידני של אדמין. אחר כך Didit, שתומך בתעודת זהות ישראלית; סביבת ניסוי חינמית.
   קוראים לו רק מ-Supabase Edge Function, כדי שהמפתח לא יגיע לאפליקציה.
 

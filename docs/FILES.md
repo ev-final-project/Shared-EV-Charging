@@ -36,7 +36,7 @@
 |---|---|
 | `ui.tsx` | צבעים, כפתורים, שדות, הודעות ורכיבי עיצוב משותפים |
 | `Avatar.tsx` | תמונת פרופיל, או ראשי תיבות |
-| `MapPicker.tsx` | בחירת מיקום על מפה (MapLibre, מפות OpenFreeMap) |
+| `MapPicker.tsx` | בחירת מיקום על מפה (Google Maps) |
 
 ## גישה לנתונים ועזרים (`lib/`)
 
@@ -49,7 +49,7 @@
 | `publicStations.ts` | עמדות ממשלתיות קרובות |
 | `admin/requests.ts` | בקשות אימות, מסמכים והחלטות של האדמין |
 | `stations/stations.ts` | שמירת עמדה: פרטים, מיקום, תמונות ופרסום |
-| `stations/addressSearch.ts` | חיפוש רחוב לפי שם, להזזת המפה (Photon) |
+| `stations/addressSearch.ts` | חיפוש כתובת בזמן ההקלדה, להזזת המפה (Google Places) |
 
 ## מסד נתונים (`supabase/migrations/`)
 
