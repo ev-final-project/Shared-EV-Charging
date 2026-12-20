@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
+import { DeleteAccountDialog } from '@/components/DeleteAccountDialog';
 import { ListRow, Message, colors, radius, shadow } from '@/components/ui';
 import { Profile, getMyProfile } from '@/lib/profile';
 import { supabase } from '@/lib/supabase';
@@ -11,6 +12,7 @@ export default function ProfileScreen() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Reload when coming back from Edit profile.
   useFocusEffect(
@@ -56,7 +58,15 @@ export default function ProfileScreen() {
           danger
           onPress={() => supabase.auth.signOut()}
         />
+        <View style={s.divider} />
+        <ListRow
+          icon={{ ios: 'trash', android: 'delete', web: 'delete' }}
+          label="מחיקת חשבון"
+          danger
+          onPress={() => setDeleting(true)}
+        />
       </View>
+      <DeleteAccountDialog visible={deleting} onClose={() => setDeleting(false)} />
     </ScrollView>
   );
 }
