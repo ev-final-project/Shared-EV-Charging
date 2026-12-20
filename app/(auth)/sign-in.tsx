@@ -2,6 +2,7 @@ import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Image, Text } from 'react-native';
 
+import { AuthSwitch } from '@/components/AuthSwitch';
 import { Field, FormScreen, Message, PrimaryButton, styles } from '@/components/ui';
 import { friendlyAuthError, validateEmail } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -26,6 +27,7 @@ export default function SignInScreen() {
   return (
     <FormScreen title="ברוכים השבים" subtitle="מצאו עמדת טעינה קרובה או שתפו את שלכם">
       <Image source={require('@/assets/images/icon.png')} style={logo} accessibilityLabel="לוגו שיתוף עמדות טעינה" />
+      <AuthSwitch active="sign-in" />
       <Field
         label="אימייל"
         placeholder="you@example.com"
@@ -49,7 +51,7 @@ export default function SignInScreen() {
       </Link>
       <Message text={error} />
       <PrimaryButton title="התחברות" onPress={onSubmit} loading={loading} />
-      <Link href="/sign-up" style={styles.link}>
+      <Link href="/sign-up" replace style={styles.link}>
         אין לכם חשבון? הירשמו
       </Link>
     </FormScreen>

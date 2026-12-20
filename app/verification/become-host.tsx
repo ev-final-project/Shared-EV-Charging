@@ -1,13 +1,14 @@
 // בקשה להפוך למארח: כתובת הבית, תמונת המטען ומסמך תומך. האירוח נפתח רק אחרי אישור אדמין (US-99).
 // אפשר להגיש רק אחרי אימות זהות; המסד אוכף את זה, והמסך רק מסביר.
-import { router, useFocusEffect } from 'expo-router';
+import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { goBack } from '@/components/nav';
 import { Field, FormScreen, Message, PrimaryButton, colors, radius } from '@/components/ui';
 import { HostingStatus, MAX_FILES, PickedDoc, getHostingStatus, pickDocuments, submitRequest } from '@/lib/verification/verification';
 
-const backToHosting = () => router.replace('/hosting');
+const backToHosting = () => goBack('/hosting');
 
 export default function BecomeHostScreen() {
   const [status, setStatus] = useState<HostingStatus | null>(null);
@@ -47,7 +48,7 @@ export default function BecomeHostScreen() {
 
   if (!status) {
     return (
-      <FormScreen title="בקשה להפוך למארח">
+      <FormScreen>
         {error ? <Message text={error} /> : <ActivityIndicator color={colors.primaryDark} accessibilityLabel="טוען" />}
       </FormScreen>
     );
@@ -62,7 +63,7 @@ export default function BecomeHostScreen() {
         : null;
   if (blocked) {
     return (
-      <FormScreen title="בקשה להפוך למארח">
+      <FormScreen>
         <Text style={s.text}>{blocked}</Text>
         <PrimaryButton title="חזרה לאירוח" onPress={backToHosting} />
       </FormScreen>
@@ -71,7 +72,9 @@ export default function BecomeHostScreen() {
 
   const rejected = status.hostRequest?.status === 'rejected' ? status.hostRequest : null;
   return (
-    <FormScreen title={rejected ? 'שליחה מחדש' : 'בקשה להפוך למארח'} subtitle="משתפים את עמדת הטעינה שבבית">
+    <FormScreen>
+      <Stack.Screen options={{ title: rejected ? 'בקשת אירוח: שליחה מחדש' : 'בקשה להפוך למארח' }} />
+      <Text style={s.lead}>משתפים את עמדת הטעינה שבבית.</Text>
       {rejected?.reason ? (
         <View style={s.reason}>
           <Text style={s.reasonLabel}>למה הבקשה הקודמת נדחתה</Text>
@@ -119,6 +122,7 @@ function DocList({ docs, onRemove }: { docs: PickedDoc[]; onRemove: (uri: string
 }
 
 const s = StyleSheet.create({
+  lead: { fontSize: 17, fontWeight: '700', color: colors.text },
   text: { fontSize: 15, color: colors.text, lineHeight: 22 },
   note: { fontSize: 14, color: colors.muted },
   reason: { backgroundColor: '#FFF1F3', borderRadius: radius.sm, padding: 12, gap: 4 },

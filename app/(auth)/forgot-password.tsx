@@ -1,7 +1,7 @@
-import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Text } from 'react-native';
 
+import { BackButton, goBack } from '@/components/nav';
 import { Field, FormScreen, Message, PrimaryButton, styles } from '@/components/ui';
 import { friendlyAuthError, sendPasswordReset, validateEmail } from '@/lib/auth';
 
@@ -24,7 +24,10 @@ export default function ForgotPasswordScreen() {
   }
 
   return (
-    <FormScreen title="איפוס סיסמה" subtitle="נשלח לכם קישור לבחירת סיסמה חדשה">
+    <FormScreen
+      title="איפוס סיסמה"
+      subtitle="נשלח לכם קישור לבחירת סיסמה חדשה"
+      corner={<BackButton fallback="/sign-in" color="#fff" />}>
       <Field
         label="אימייל"
         placeholder="you@example.com"
@@ -38,9 +41,9 @@ export default function ForgotPasswordScreen() {
       <Message text={error} />
       <Message kind="success" text={sent ? 'אם לאימייל הזה יש חשבון, קישור לאיפוס בדרך אליכם.' : null} />
       <PrimaryButton title="שליחת קישור לאיפוס" onPress={onSubmit} loading={loading} />
-      <Link href="/sign-in" style={styles.link}>
+      <Text accessibilityRole="link" onPress={() => goBack('/sign-in')} style={styles.link}>
         חזרה להתחברות
-      </Link>
+      </Text>
     </FormScreen>
   );
 }

@@ -2,6 +2,7 @@ import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Text } from 'react-native';
 
+import { AuthSwitch } from '@/components/AuthSwitch';
 import { Field, FormScreen, Message, PrimaryButton, styles } from '@/components/ui';
 import { MIN_PASSWORD, friendlyAuthError, validateEmail, validatePassword } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -36,6 +37,7 @@ export default function SignUpScreen() {
 
   return (
     <FormScreen title="יצירת חשבון" subtitle="חשבון אחד לנהיגה ולאירוח">
+      <AuthSwitch active="sign-up" />
       <Field label="שם מלא" placeholder="ישראל ישראלי" autoComplete="name" value={fullName} onChangeText={setFullName} />
       <Field
         label="אימייל"
@@ -65,7 +67,7 @@ export default function SignUpScreen() {
       />
       <Message text={error} />
       <PrimaryButton title="הרשמה" onPress={onSubmit} loading={loading} />
-      <Link href="/sign-in" style={styles.link}>
+      <Link href="/sign-in" replace style={styles.link}>
         יש לכם חשבון? התחברו
       </Link>
     </FormScreen>

@@ -33,6 +33,13 @@
           "resizeMode": "contain",
           "backgroundColor": "#22C9A0"
         }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportsRTL": true,
+          "forcesRTL": true
+        }
       ]
     ],
     "experiments": {

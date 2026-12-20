@@ -3,6 +3,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { I18nManager, Platform } from 'react-native';
 
+import { NotificationsProvider } from '@/components/NotificationsProvider';
 import { supabase } from '@/lib/supabase';
 
 export { ErrorBoundary } from 'expo-router';
@@ -67,10 +68,12 @@ export default function RootLayout() {
   }, [ready, session, segments, router]);
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="(auth)" />
-      <Stack.Screen name="(driver)" />
-      <Stack.Screen name="(host)" />
-    </Stack>
+    <NotificationsProvider userId={session?.user.id ?? null}>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(auth)" />
+        <Stack.Screen name="(driver)" />
+        <Stack.Screen name="(host)" />
+      </Stack>
+    </NotificationsProvider>
   );
 }

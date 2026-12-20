@@ -1,13 +1,14 @@
 // העלאת תעודה מזהה לאימות זהות, וגם שליחה מחדש אחרי דחייה (US-96, US-98).
 // המסמך נשמר בבאקט פרטי: רואים אותו רק המשתמש והאדמין, והוא נמחק אחרי ההחלטה.
-import { router, useFocusEffect } from 'expo-router';
+import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { goBack } from '@/components/nav';
 import { FormScreen, Message, PrimaryButton, colors, radius } from '@/components/ui';
 import { HostingStatus, MAX_FILES, PickedDoc, getHostingStatus, pickDocuments, submitRequest } from '@/lib/verification/verification';
 
-const backToHosting = () => router.replace('/hosting');
+const backToHosting = () => goBack('/hosting');
 
 export default function UploadIdScreen() {
   const [status, setStatus] = useState<HostingStatus | null>(null);
@@ -44,7 +45,7 @@ export default function UploadIdScreen() {
 
   if (!status) {
     return (
-      <FormScreen title="אימות זהות">
+      <FormScreen>
         {error ? <Message text={error} /> : <ActivityIndicator color={colors.primaryDark} accessibilityLabel="טוען" />}
       </FormScreen>
     );
@@ -58,7 +59,7 @@ export default function UploadIdScreen() {
       : null;
   if (blocked) {
     return (
-      <FormScreen title="אימות זהות">
+      <FormScreen>
         <Text style={s.text}>{blocked}</Text>
         <PrimaryButton title="חזרה לאירוח" onPress={backToHosting} />
       </FormScreen>
@@ -67,7 +68,9 @@ export default function UploadIdScreen() {
 
   const resend = status.identityRequest?.status === 'rejected';
   return (
-    <FormScreen title={resend ? 'שליחה מחדש' : 'אימות זהות'} subtitle="כדי לארח עמדה, קודם מאמתים זהות">
+    <FormScreen>
+      <Stack.Screen options={{ title: resend ? 'אימות זהות: שליחה מחדש' : 'אימות זהות' }} />
+      <Text style={s.lead}>כדי לארח עמדה, קודם מאמתים זהות.</Text>
       {resend && status.identityRequest?.reason ? (
         <View style={s.reason}>
           <Text style={s.reasonLabel}>למה הבקשה הקודמת נדחתה</Text>
@@ -109,6 +112,7 @@ function DocList({ docs, onRemove }: { docs: PickedDoc[]; onRemove: (uri: string
 }
 
 const s = StyleSheet.create({
+  lead: { fontSize: 17, fontWeight: '700', color: colors.text },
   text: { fontSize: 15, color: colors.text, lineHeight: 22 },
   note: { fontSize: 14, color: colors.muted },
   reason: { backgroundColor: '#FFF1F3', borderRadius: radius.sm, padding: 12, gap: 4 },

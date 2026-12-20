@@ -11,7 +11,7 @@ flowchart LR
   subgraph Phone["Expo app (Expo Go / APK)"]
     UI[Screens - Expo Router]
     SB[lib/supabase.ts - anon key]
-    Map[react-native-maps + OSM UrlTile]
+    Map[Google Maps]
   end
 
   subgraph Supabase
@@ -25,11 +25,11 @@ flowchart LR
     Storage[Storage - avatars, charger photos]
   end
 
-  OSM[(OpenStreetMap tiles)]
+  GMAPS[Google Maps Platform]
 
   UI --> SB
   SB --> Auth & REST & RPC & EF & RT & Storage
-  Map --> OSM
+  Map --> GMAPS
   REST & RPC --> DB
   EF -->|service role, server only| DB
   Cron --> DB
@@ -51,7 +51,7 @@ Rules that hold everywhere:
 | Layer | Choice |
 |---|---|
 | Client | Expo (React Native), Expo Router, TypeScript |
-| Maps | `react-native-maps` with OSM `UrlTile` (no Google key) |
+| Maps | Google Maps Platform only: Maps JavaScript (web), Places (New), Routes. Key restricted by site and API |
 | Backend | Supabase: Postgres 17 + PostGIS, Auth, Storage, Edge Functions (Deno), Realtime, pg_cron |
 | Payments | Simulated in `pay-booking`; no card data, no provider |
 | Environments | Local (Supabase CLI + Docker) and one cloud project |

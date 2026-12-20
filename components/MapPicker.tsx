@@ -1,69 +1,46 @@
-// בחירת נקודה על מפה: לחיצה, גרירת הסמן, או "המיקום שלי" (US-46). חיפוש רחוב רק מזיז את המפה.
+/// <reference types="google.maps" />
+// בחירת נקודה על מפת Google: לחיצה, גרירת הסמן, או "המיקום שלי" (US-46). חיפוש כתובת רק מזיז את המפה.
 // shortcut: המפה עצמה רק באתר; בטלפון מותקן יש רק "המיקום שלי", עד שמוסיפים ספריית מפה ל-native.
-import 'maplibre-gl/dist/maplibre-gl.css';
-
 import * as Location from 'expo-location';
-import type { Map, Marker } from 'maplibre-gl';
-import { ComponentRef, useEffect, useRef, useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, Text, View } from 'react-native';
 
-import { Chip, Field, Message, PrimaryButton, colors, radius, styles } from '@/components/ui';
-import { Street, searchStreets } from '@/lib/stations/addressSearch';
+import { Field, Message, PrimaryButton, colors, radius, styles } from '@/components/ui';
+import { GOOGLE_MAPS_KEY, GOOGLE_MAP_ID, hasGoogleMaps } from '@/lib/maps/google';
+import { Address, MIN_QUERY, locateAddress, newSearchSession, suggestAddresses } from '@/lib/stations/addressSearch';
 
 // מעל זה (במטרים) המיקום של הדפדפן הוא ניחוש לפי הרשת, ויכול לטעות בקילומטרים.
 const MAX_ACCURACY_M = 100;
 
+// כמה מחכים אחרי ההקלדה לפני שמחפשים.
+const TYPING_PAUSE_MS = 300;
+
 export type Point = { lat: number; lng: number };
+type MapsLibrary = typeof import('@vis.gl/react-google-maps');
 
 const BEER_SHEVA: Point = { lat: 31.252, lng: 34.791 };
-const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
-// בלי התוסף הזה שמות רחובות בעברית מוצגים הפוך.
-const RTL_PLUGIN = 'https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js';
 
 export function MapPicker({ value, onChange }: { value: Point | null; onChange: (point: Point) => void }) {
-  const container = useRef<ComponentRef<typeof View>>(null);
-  const map = useRef<Map | null>(null);
-  const marker = useRef<Marker | null>(null);
-  const latest = useRef({ value, onChange });
-  latest.current = { value, onChange };
+  const map = useRef<google.maps.Map | null>(null);
+  const start = useRef(value);
+  const session = useRef(newSearchSession());
+  const [library, setLibrary] = useState<MapsLibrary | null>(null);
   const [ready, setReady] = useState(false);
-  const [mapFailed, setMapFailed] = useState(false); // למשל דפדפן בלי WebGL
+  const [mapFailed, setMapFailed] = useState(!hasGoogleMaps);
   const [locating, setLocating] = useState(false);
   const [query, setQuery] = useState('');
-  const [streets, setStreets] = useState<Street[]>([]);
-  const [searching, setSearching] = useState(false);
+  const [addresses, setAddresses] = useState<Address[]>([]);
   const [error, setError] = useState<string | null>(null);
 
+  // הספרייה נטענת רק באתר, ולכן לא ב-import רגיל.
   useEffect(() => {
-    if (Platform.OS !== 'web') return;
+    if (Platform.OS !== 'web' || !hasGoogleMaps) return;
     let cancelled = false;
-    import('maplibre-gl')
-      .then(({ default: maplibre }) => {
-        if (cancelled) return;
-        if (maplibre.getRTLTextPluginStatus() === 'unavailable') maplibre.setRTLTextPlugin(RTL_PLUGIN, true);
-        const start = latest.current.value;
-        const m = new maplibre.Map({
-          container: container.current as unknown as HTMLElement,
-          style: MAP_STYLE,
-          center: start ?? BEER_SHEVA,
-          zoom: start ? 16 : 12,
-        });
-        m.addControl(new maplibre.NavigationControl({ showCompass: false }), 'top-left');
-        m.on('click', (e) => latest.current.onChange({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
-        const pin = new maplibre.Marker({ color: colors.primaryDark, draggable: true });
-        pin.on('dragend', () => {
-          const { lat, lng } = pin.getLngLat();
-          latest.current.onChange({ lat, lng });
-        });
-        map.current = m;
-        marker.current = pin;
-        setReady(true);
-      })
+    import('@vis.gl/react-google-maps')
+      .then((loaded) => !cancelled && setLibrary(loaded))
       .catch(() => !cancelled && setMapFailed(true));
     return () => {
       cancelled = true;
-      map.current?.remove();
-      map.current = null;
     };
   }, []);
 
@@ -72,31 +49,42 @@ export function MapPicker({ value, onChange }: { value: Point | null; onChange: 
     if (value) setError(null);
   }, [value]);
 
+  // הצעות בזמן ההקלדה. תשובה שהגיעה אחרי שהטקסט השתנה לא מוצגת.
   useEffect(() => {
-    if (!ready || !map.current || !marker.current) return;
-    if (value) marker.current.setLngLat(value).addTo(map.current);
-    else marker.current.remove();
-  }, [ready, value]);
+    setAddresses([]);
+    setError(null);
+    if (query.trim().length < MIN_QUERY) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const found = await suggestAddresses(query, session.current, map.current?.getCenter()?.toJSON());
+        if (cancelled) return;
+        setAddresses(found);
+        setError(found.length ? null : 'לא מצאנו את הכתובת. כתבו רחוב ועיר, או סמנו על המפה.');
+      } catch {
+        if (!cancelled) setError('החיפוש לא זמין כרגע. אפשר לסמן על המפה.');
+      }
+    }, TYPING_PAUSE_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query]);
 
-  function goToStreet({ lat, lng }: Street) {
-    setStreets([]);
-    map.current?.flyTo({ center: { lat, lng }, zoom: 16 });
+  function moveTo(point: Point, zoom: number) {
+    map.current?.setCenter(point);
+    map.current?.setZoom(zoom);
   }
 
-  async function search() {
-    if (searching) return;
+  async function goToAddress({ placeId }: Address) {
     setError(null);
-    setStreets([]);
-    setSearching(true);
+    setAddresses([]);
+    const current = session.current;
+    session.current = newSearchSession();
     try {
-      const found = await searchStreets(query, map.current?.getCenter());
-      if (found.length === 1) goToStreet(found[0]);
-      else if (found.length) setStreets(found);
-      else setError('לא מצאנו את הרחוב. כתבו רחוב ועיר, או סמנו על המפה.');
+      moveTo(await locateAddress(placeId, current), 18);
     } catch {
       setError('החיפוש לא זמין כרגע. אפשר לסמן על המפה.');
-    } finally {
-      setSearching(false);
     }
   }
 
@@ -109,7 +97,7 @@ export function MapPicker({ value, onChange }: { value: Point | null; onChange: 
       const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       const point = { lat: coords.latitude, lng: coords.longitude };
       if (coords.accuracy == null || coords.accuracy > MAX_ACCURACY_M) {
-        map.current?.flyTo({ center: point, zoom: 13 });
+        moveTo(point, 13);
         setError(
           map.current
             ? 'המיקום שהתקבל לא מספיק מדויק. לחצו על המפה במקום הנכון.'
@@ -118,7 +106,7 @@ export function MapPicker({ value, onChange }: { value: Point | null; onChange: 
         return;
       }
       onChange(point);
-      map.current?.flyTo({ center: point, zoom: 16 });
+      moveTo(point, 17);
     } catch {
       setError('לא הצלחנו לקבל את המיקום. אשרו גישה למיקום או בחרו על המפה.');
     } finally {
@@ -132,19 +120,30 @@ export function MapPicker({ value, onChange }: { value: Point | null; onChange: 
       {ready ? (
         <>
           <Field
-            label="חיפוש רחוב"
-            placeholder="רחוב ועיר, למשל: ביאליק, באר שבע"
+            label="חיפוש כתובת"
+            placeholder="רחוב, מספר ועיר"
             value={query}
             onChangeText={setQuery}
-            onSubmitEditing={search}
+            onSubmitEditing={() => addresses[0] && goToAddress(addresses[0])}
             returnKeyType="search"
+            autoComplete="off"
             maxLength={100}
           />
-          <PrimaryButton title="חיפוש על המפה" variant="outline" onPress={search} loading={searching} />
-          {streets.length ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {streets.map((street) => (
-                <Chip key={street.label} label={street.label} active={false} onPress={() => goToStreet(street)} />
+          {addresses.length ? (
+            <View style={{ borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, overflow: 'hidden' }}>
+              {addresses.map((address, i) => (
+                <Pressable
+                  key={address.placeId}
+                  accessibilityRole="button"
+                  accessibilityLabel={`הצגה על המפה: ${address.label}`}
+                  onPress={() => goToAddress(address)}
+                  style={({ pressed }) => [
+                    { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 10 },
+                    i > 0 && { borderTopWidth: 1, borderTopColor: colors.border },
+                    pressed && { backgroundColor: colors.field },
+                  ]}>
+                  <Text style={{ fontSize: 15, color: colors.text }}>{address.label}</Text>
+                </Pressable>
               ))}
             </View>
           ) : null}
@@ -152,13 +151,43 @@ export function MapPicker({ value, onChange }: { value: Point | null; onChange: 
       ) : null}
       {Platform.OS === 'web' && !mapFailed ? (
         <View
-          ref={container}
           accessibilityLabel="מפה לבחירת מיקום העמדה"
-          style={{ height: 280, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.field }}
-        />
+          style={{ height: 280, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.field }}>
+          {library ? (
+            <library.APIProvider apiKey={GOOGLE_MAPS_KEY} language="he" region="IL" onError={() => setMapFailed(true)}>
+              <library.Map
+                style={{ width: '100%', height: '100%' }}
+                mapId={GOOGLE_MAP_ID}
+                defaultCenter={start.current ?? BEER_SHEVA}
+                defaultZoom={start.current ? 17 : 12}
+                gestureHandling="greedy"
+                disableDefaultUI
+                zoomControl
+                clickableIcons={false}
+                onClick={(e) => e.detail.latLng && onChange(e.detail.latLng)}>
+                <MapHandle
+                  useMap={library.useMap}
+                  onMap={(m) => {
+                    map.current = m;
+                    setReady(m !== null);
+                  }}
+                />
+                {value ? (
+                  <library.AdvancedMarker
+                    position={value}
+                    title="מיקום העמדה"
+                    draggable
+                    onDragEnd={(e) => e.latLng && onChange(e.latLng.toJSON())}>
+                    <library.Pin background={colors.primaryDark} borderColor="#fff" glyphColor="#fff" />
+                  </library.AdvancedMarker>
+                ) : null}
+              </library.Map>
+            </library.APIProvider>
+          ) : null}
+        </View>
       ) : null}
       {mapFailed ? (
-        <Message text='המפה לא נטענה בדפדפן הזה. הפעילו "האצת גרפיקה" בהגדרות הדפדפן, או נסו בדפדפן אחר.' />
+        <Message text="המפה לא נטענה. בדקו את החיבור ורעננו את הדף." />
       ) : null}
       <Text style={{ fontSize: 13, color: value ? colors.success : colors.muted }}>
         {value
@@ -169,4 +198,16 @@ export function MapPicker({ value, onChange }: { value: Point | null; onChange: 
       <Message text={error} />
     </View>
   );
+}
+
+// מעביר למסך את אובייקט המפה, כדי שהחיפוש ו"המיקום שלי" יוכלו להזיז אותה.
+function MapHandle({ useMap, onMap }: { useMap: MapsLibrary['useMap']; onMap: (map: google.maps.Map | null) => void }) {
+  const map = useMap();
+  const latest = useRef(onMap);
+  latest.current = onMap;
+  useEffect(() => {
+    latest.current(map);
+    return () => latest.current(null);
+  }, [map]);
+  return null;
 }

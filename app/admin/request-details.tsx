@@ -1,8 +1,9 @@
 // בקשה אחת: פרטי המגיש, המסמכים, ואישור או דחייה עם סיבה (US-100, US-101).
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { goBack } from '@/components/nav';
 import { Field, Message, PrimaryButton, colors, radius, shadow } from '@/components/ui';
 import {
   KIND_LABEL,
@@ -38,7 +39,7 @@ export default function AdminRequestDetailsScreen() {
     setSaving(true);
     try {
       await deleteDocuments(request.file_paths);
-      router.replace('/admin/requests');
+      goBack('/admin/requests');
     } catch {
       setError('ההחלטה נשמרה, אבל המסמכים עוד לא נמחקו. נסו למחוק שוב.');
     } finally {
