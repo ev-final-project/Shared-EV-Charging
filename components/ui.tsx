@@ -46,12 +46,23 @@ export function Icon({ name, size = 22, color = colors.text }: { name: IconName;
 }
 
 // Branded top area + card for auth-style forms.
-export function FormScreen({ children, title, subtitle }: { children: ReactNode; title?: string; subtitle?: string }) {
+export function FormScreen({
+  children,
+  title,
+  subtitle,
+  corner,
+}: {
+  children: ReactNode;
+  title?: string;
+  subtitle?: string;
+  corner?: ReactNode; // למשל חץ חזרה, בפינה העליונה של הכותרת
+}) {
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.formScroll} keyboardShouldPersistTaps="handled">
         {title ? (
           <View style={styles.hero}>
+            {corner ? <View style={styles.heroCorner}>{corner}</View> : null}
             <Text style={styles.heroTitle} accessibilityRole="header">{title}</Text>
             {subtitle ? <Text style={styles.heroSubtitle}>{subtitle}</Text> : null}
           </View>
@@ -190,6 +201,8 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
+  // באתר start מתפרש כשמאל, ולכן שם ימין מפורש. בטלפון start הוא ימין ב-RTL.
+  heroCorner: { position: 'absolute', top: 16, ...Platform.select({ web: { right: 12 }, default: { start: 12 } }) },
   heroTitle: { color: '#fff', fontSize: 28, fontWeight: '800', letterSpacing: -0.5, textAlign: 'center' },
   heroSubtitle: { color: '#A7F3D0', fontSize: 15, textAlign: 'center' },
   card: {

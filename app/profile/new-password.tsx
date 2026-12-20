@@ -1,7 +1,7 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text } from 'react-native';
 
+import { goBack } from '@/components/nav';
 import { Field, FormScreen, Message, PrimaryButton, styles } from '@/components/ui';
 import { MIN_PASSWORD, friendlyAuthError, validatePassword } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -23,7 +23,7 @@ export default function NewPasswordScreen() {
     setLoading(false);
     if (error) return setError(friendlyAuthError(error.message));
     setDone(true);
-    setTimeout(() => router.replace('/'), 1200);
+    setTimeout(() => goBack('/'), 1200);
   }
 
   return (

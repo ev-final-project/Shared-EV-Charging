@@ -4,6 +4,7 @@ import { Redirect, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
+import { innerStackOptions } from '@/components/nav';
 import { colors } from '@/components/ui';
 import { getMyProfile } from '@/lib/profile';
 
@@ -26,7 +27,7 @@ export default function AdminLayout() {
   if (!isAdmin) return <Redirect href="/" />;
 
   return (
-    <Stack screenOptions={{ headerTintColor: colors.primaryDark }}>
+    <Stack screenOptions={innerStackOptions('/profile')}>
       <Stack.Screen name="requests" options={{ title: 'בקשות ממתינות' }} />
       <Stack.Screen name="request-details" options={{ title: 'פרטי בקשה' }} />
     </Stack>

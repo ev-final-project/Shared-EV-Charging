@@ -1,10 +1,11 @@
 // הוספת עמדה: פרטים, מיקום ותמונות, ואז בדיקה ופרסום (US-44 עד US-48, US-50).
 import * as ImagePicker from 'expo-image-picker';
-import { router, useFocusEffect } from 'expo-router';
+import { Stack, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
 
 import { MapPicker, Point } from '@/components/MapPicker';
+import { BackButton } from '@/components/nav';
 import { Chip, EmptyState, Field, FormScreen, Message, PrimaryButton, colors, radius, styles } from '@/components/ui';
 import { getMyProfile } from '@/lib/profile';
 import {
@@ -126,6 +127,15 @@ export default function NewStationScreen() {
     }
   }
 
+  // בשלב הבדיקה, החץ חוזר לעריכה ולא יוצא מהתהליך.
+  const header = (
+    <Stack.Screen
+      options={{
+        headerLeft: () => <BackButton fallback="/hosting" onPress={step === 'review' ? () => setStep('edit') : undefined} />,
+      }}
+    />
+  );
+
   if (isHost === null) {
     return (
       <View style={[styles.flex, { justifyContent: 'center', padding: 20 }]}>
@@ -149,6 +159,7 @@ export default function NewStationScreen() {
   if (step === 'done') {
     return (
       <FormScreen>
+        {header}
         <Text style={styles.title}>העמדה פורסמה</Text>
         <Text style={styles.subtitle}>נהגים יראו את האזור, ולא את הכתובת המדויקת.</Text>
         <PrimaryButton title="לעמדות שלי" onPress={() => { setStep('edit'); router.replace('/stations'); }} />
@@ -169,6 +180,8 @@ export default function NewStationScreen() {
     ];
     return (
       <FormScreen>
+        {header}
+        <Steps current={2} />
         <Text style={styles.title}>בדיקה לפני פרסום</Text>
         {rows.map(([label, value]) => (
           <Text key={label} style={{ fontSize: 16, color: colors.text }}>
@@ -186,6 +199,8 @@ export default function NewStationScreen() {
 
   return (
     <FormScreen>
+      {header}
+      <Steps current={1} />
       <Field label="שם העמדה" placeholder="למשל: עמדה בחניה פרטית" value={form.name} onChangeText={set('name')} maxLength={80} />
       <Field label="תיאור (לא חובה, גלוי לכולם)" placeholder="מה כדאי לדעת על העמדה, בלי כתובת" value={form.description} onChangeText={set('description')} maxLength={1000} multiline />
       <Field label="עיר או שכונה (גלוי לכולם)" placeholder="למשל: רמות, באר שבע" value={form.area} onChangeText={set('area')} maxLength={80} />
@@ -227,5 +242,25 @@ export default function NewStationScreen() {
       <Message text={error} />
       <PrimaryButton title="המשך לבדיקה" onPress={review} />
     </FormScreen>
+  );
+}
+
+// איפה אני בתהליך: 1 פרטים, 2 בדיקה ופרסום.
+function Steps({ current }: { current: 1 | 2 }) {
+  const names = ['פרטי העמדה', 'בדיקה ופרסום'];
+  return (
+    <View style={{ gap: 8 }} accessibilityLabel={`שלב ${current} מתוך 2: ${names[current - 1]}`}>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {names.map((_, i) => (
+          <View
+            key={i}
+            style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < current ? colors.primary : colors.border }}
+          />
+        ))}
+      </View>
+      <Text style={{ fontSize: 13, fontWeight: '600', color: colors.muted }}>
+        שלב {current} מתוך 2: {names[current - 1]}
+      </Text>
+    </View>
   );
 }
