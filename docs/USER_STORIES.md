@@ -145,3 +145,7 @@ IDs are permanent: add new stories at the end with the next free number. Stage p
 - US-116 Automatic ID document check that helps the admin decide; the admin still makes the final decision.
 - US-117 A station that is not free at the chosen time is shown locked on the map and in the list, with the reason and when it is free next.
 - US-118 A locked station cannot be booked; the database enforces it, not only the screen.
+
+## 14. App Store readiness
+- US-119 Delete my account from the profile, after a confirmation: removes my profile, stations, requests, notifications and uploaded files (required by the App Store).
+- US-120 Privacy policy page, linked from sign-up and the profile: what data is collected (ID documents, location, photos), why, and how to delete it.
