@@ -1,18 +1,27 @@
 import { Tabs } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NotificationBell } from '@/components/NotificationBell';
 import { colors } from '@/components/ui';
 
 // הטאבים של האפליקציה. אין מעבר בין מצבים: האירוח הוא טאב (ראו hosting.tsx).
 export default function DriverLayout() {
+  // באייפון עם פס בית (ופינות מעוגלות) מוסיפים את הגובה שלו, כדי שהאייקונים לא ייחתכו.
+  const { bottom } = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: colors.primaryDark,
         tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { borderTopColor: colors.border, backgroundColor: colors.card, height: 64, paddingTop: 6 },
+        tabBarStyle: {
+          borderTopColor: colors.border,
+          backgroundColor: colors.card,
+          height: 64 + bottom,
+          paddingTop: 6,
+          paddingBottom: Math.max(bottom, 6),
+        },
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
         headerStyle: { backgroundColor: colors.bg },
         headerShadowVisible: false,
