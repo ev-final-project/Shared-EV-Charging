@@ -1,10 +1,14 @@
 import { Tabs } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { VerifiedMark } from '@/components/Avatar';
 import { NotificationBell } from '@/components/NotificationBell';
 import { colors } from '@/components/ui';
+import { peek, useCacheValue } from '@/lib/cache';
+import { Profile, getMyProfile } from '@/lib/profile';
 
 // הטאבים של האפליקציה. אין מעבר בין מצבים: האירוח הוא טאב (ראו hosting.tsx).
 // "ההזמנות שלי" אינו טאב: הוא שורה בפרופיל (profile/bookings.tsx).
@@ -58,11 +62,23 @@ export default function DriverLayout() {
         name="profile"
         options={{
           title: 'הפרופיל שלי',
-          tabBarIcon: ({ color, size }) => (
-            <SymbolView name={{ ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' }} tintColor={color} size={size} />
-          ),
+          tabBarIcon: ({ color, size }) => <ProfileTabIcon color={String(color)} size={size} />,
         }}
       />
     </Tabs>
+  );
+}
+
+// אייקון הפרופיל בסרגל: עם V קטן לספק מאומת לאירוח.
+function ProfileTabIcon({ color, size }: { color: string; size: number }) {
+  const profile = useCacheValue<Profile>('profile');
+  useEffect(() => {
+    if (!peek('profile')) getMyProfile().catch(() => {});
+  }, []);
+  return (
+    <View>
+      <SymbolView name={{ ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' }} tintColor={color} size={size} />
+      {profile?.is_host ? <VerifiedMark size={13} style={{ position: 'absolute', bottom: -2, end: -4 }} /> : null}
+    </View>
   );
 }

@@ -163,7 +163,7 @@ export default function NewStationScreen() {
         {header}
         <Text style={styles.title}>העמדה פורסמה</Text>
         <Text style={styles.subtitle}>נהגים יראו את האזור, ולא את הכתובת המדויקת.</Text>
-        <PrimaryButton title="לעמדות שלי" onPress={() => { setStep('edit'); router.replace('/stations'); }} />
+        <PrimaryButton title="לעמדות שלי" onPress={() => { setStep('edit'); router.replace('/hosting'); }} />
         <PrimaryButton title="הוספת עמדה נוספת" variant="outline" onPress={() => setStep('edit')} />
       </FormScreen>
     );

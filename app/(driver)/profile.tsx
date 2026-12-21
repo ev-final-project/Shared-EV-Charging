@@ -22,8 +22,9 @@ export default function ProfileScreen() {
       <View style={s.header}>
         {profile ? (
           <>
-            <Avatar url={profile.avatar_url} name={profile.full_name} size={88} />
+            <Avatar url={profile.avatar_url} name={profile.full_name} size={88} verified={profile.is_host} />
             <Text style={s.name}>{profile.full_name}</Text>
+            {profile.is_host ? <Text style={s.verified}>ספק מאומת לאירוח</Text> : null}
           </>
         ) : (
           <>
@@ -41,6 +42,12 @@ export default function ProfileScreen() {
             icon={{ ios: 'checkmark.seal.fill', android: 'verified_user', web: 'verified_user' }}
             label="ניהול בקשות אימות"
             onPress={() => router.push('/admin/requests')}
+          />
+          <View style={s.divider} />
+          <ListRow
+            icon={{ ios: 'doc.text.fill', android: 'description', web: 'description' }}
+            label="שאלות הטופס לבעלי עמדות"
+            onPress={() => router.push('/admin/questions')}
           />
         </View>
       ) : null}
@@ -87,6 +94,7 @@ const s = StyleSheet.create({
   header: { alignItems: 'center', gap: 4, paddingVertical: 12 },
   name: { fontSize: 24, fontWeight: '800', color: colors.text, marginTop: 10, letterSpacing: -0.4 },
   muted: { color: colors.muted, fontSize: 15 },
+  verified: { color: colors.primaryDark, fontSize: 14, fontWeight: '700' },
   group: { backgroundColor: colors.card, borderRadius: radius.lg, overflow: 'hidden', ...shadow },
   divider: { height: 1, backgroundColor: colors.border, marginStart: 64 },
 });

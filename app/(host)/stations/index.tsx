@@ -1,12 +1,6 @@
-import { View } from 'react-native';
+import { Redirect } from 'expo-router';
 
-import { EmptyState, colors } from '@/components/ui';
-
-// Placeholder. The real list comes in stage 2 (US-51).
+// העמדות שלי מוצגות בטאב "אירוח" (מפה או רשימה).
 export default function MyStationsScreen() {
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <EmptyState icon={{ ios: 'bolt.car', android: 'ev_station', web: 'ev_station' }} title="אין עמדות עדיין" text="העמדות שאתם מארחים יופיעו כאן." />
-    </View>
-  );
+  return <Redirect href="/hosting" />;
 }

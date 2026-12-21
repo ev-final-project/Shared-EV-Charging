@@ -25,6 +25,22 @@ export function clearCache() {
   keys.forEach(notify);
 }
 
+// רק מאזין לערך השמור, בלי לטעון (למשל אייקון בסרגל הטאבים).
+export function useCacheValue<T>(key: string): T | undefined {
+  const [data, setData] = useState<T | undefined>(() => peek<T>(key));
+  useEffect(() => {
+    const fn = () => setData(peek<T>(key));
+    const set = listeners.get(key) ?? new Set();
+    set.add(fn);
+    listeners.set(key, set);
+    fn();
+    return () => {
+      set.delete(fn);
+    };
+  }, [key]);
+  return data;
+}
+
 // מחזיר את הערך השמור מיד (אם יש), ומרענן בכל כניסה למסך.
 export function useCached<T>(key: string, load: () => Promise<T>) {
   const [data, setData] = useState<T | undefined>(() => peek<T>(key));

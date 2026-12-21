@@ -35,6 +35,7 @@ export default function AdminLayout() {
     <Stack screenOptions={innerStackOptions('/profile')}>
       <Stack.Screen name="requests" options={{ title: 'בקשות ממתינות' }} />
       <Stack.Screen name="request-details" options={{ title: 'פרטי בקשה' }} />
+      <Stack.Screen name="questions" options={{ title: 'שאלות הטופס לבעלי עמדות' }} />
     </Stack>
   );
 }

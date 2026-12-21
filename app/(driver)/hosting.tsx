@@ -1,9 +1,13 @@
 // טאב "אירוח": במקום מעבר בין מצב נהג למצב מארח. מציג את מה שמתאים למשתמש עכשיו:
 // אימות זהות, סטטוס הבקשה מול האדמין, בקשה להפוך למארח, או העמדות שלי (US-08, US-10, US-51, US-96 עד US-99).
-import { Href, router } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+// לספק מאומת: העמדות שלי (מפה או רשימה), וגלגל שיניים בכותרת להגדרות התור.
+import { Href, Tabs, router } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { EmptyState, Message, PrimaryButton, Skeleton, colors, radius, shadow } from '@/components/ui';
+import { NotificationBell } from '@/components/NotificationBell';
+import { HostStations } from '@/components/hosting/HostStations';
+
+import { EmptyState, Icon, Message, PrimaryButton, Skeleton, colors, radius, shadow } from '@/components/ui';
 import { useCached } from '@/lib/cache';
 import { HostingStatus, VerificationRequest, getHostingStatus } from '@/lib/verification/verification';
 
@@ -94,6 +98,31 @@ export default function HostingScreen() {
             <Skeleton height={52} radius={14} style={{ marginTop: 8 }} />
           </View>
         )}
+      </View>
+    );
+  }
+
+  if (status.isHost) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        <Tabs.Screen
+          options={{
+            headerRight: () => (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12 }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="הגדרות האירוח והתור"
+                  hitSlop={6}
+                  onPress={() => router.push('/settings')}
+                  style={({ pressed }) => [{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+                  <Icon name={{ ios: 'gearshape.fill', android: 'settings', web: 'settings' }} size={22} color={colors.primaryDark} />
+                </Pressable>
+                <NotificationBell />
+              </View>
+            ),
+          }}
+        />
+        <HostStations />
       </View>
     );
   }
