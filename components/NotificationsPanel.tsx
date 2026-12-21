@@ -80,7 +80,7 @@ export function NotificationsPanel({ visible, onClose }: { visible: boolean; onC
                 <EmptyState
                   icon={{ ios: 'bell', android: 'notifications', web: 'notifications' }}
                   title="אין עדכונים"
-                  text="כאן יופיעו אישורים, דחיות ובקשות חדשות."
+                  text="כאן יופיעו הזמנות, ביטולים ומקומות שהתפנו."
                 />
               }
               renderItem={({ item }) => <Row n={item} onPress={() => openItem(item)} />}

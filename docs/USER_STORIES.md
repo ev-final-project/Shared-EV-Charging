@@ -72,7 +72,7 @@ IDs are permanent: add new stories at the end with the next free number. Stage p
 ## 6. Booking management (host)
 - US-58 Booking Requests list.
 - US-59 Request details: driver, date, hours, price.
-- US-60 Approve.
+- US-60 Approve. (Replaced 2026-12-21: a free time is approved automatically.)
 - US-61 Reject.
 - US-62 Upcoming station bookings.
 - US-63 Completed or cancelled station bookings.
@@ -129,11 +129,11 @@ IDs are permanent: add new stories at the end with the next free number. Stage p
 ## 12. Charging requests and queue
 - US-103 Request a private (host) station that is occupied right now; the request waits in its queue. Public stations have no queue.
 - US-104 See my place in the queue, updated live.
-- US-105 When my turn comes, confirm within a limited time or the turn passes to the next driver.
+- US-105 When the time I asked for frees up and I am first in the queue, it is booked for me automatically.
 - US-106 Leave the queue.
 - US-107 Host sees the queue of their station and can remove a driver from it.
 - US-108 The request says what I need: charging time (minutes) or energy (battery percent now and target).
-- US-109 Request a station that is free right now; the host approves.
+- US-109 Request a station that is free right now; it is approved automatically.
 - US-110 Host sees requests ranked by score: distance to the station 55%, requested time/energy 45%.
 - US-111 Admin changes the ranking weights.
 - US-112 AI estimate of charging time by car and station type; locked for now, shows "המערכת בבנייה - עדכונים בהמשך..".

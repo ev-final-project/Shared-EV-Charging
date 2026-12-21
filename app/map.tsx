@@ -1,22 +1,26 @@
 // המפה במסך מלא: הממשק הראשי לניווט. בוחרים עמדה, רואים מסלול ויוצאים ל-Waze.
 // מגיעים מחלון המפה במסך החיפוש, או מ"ניווט לעמדה" ברשימה (id ו-route=1).
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StationMap } from '@/components/StationMap';
 import { BackButton } from '@/components/nav';
 import { RouteCard, StationCard, findStyles } from '@/components/stations/StationCards';
+import { StationFilters } from '@/components/stations/StationFilters';
 import { EmptyState, Icon, PrimaryButton, colors, radius, shadow } from '@/components/ui';
 import { Route, computeRoute } from '@/lib/maps/route';
+import { applyFilters, useFilters } from '@/lib/stations/nearby';
 import { useNearbyStations } from '@/lib/useNearbyStations';
 
 export default function MapScreen() {
   const params = useLocalSearchParams<{ id?: string; route?: string }>();
   const insets = useSafeAreaInsets();
-  const { coords, stations, locating, loading, error, locate } = useNearbyStations();
-  const [selectedId, setSelectedId] = useState<number | null>(params.id ? Number(params.id) : null);
+  const { coords, stations: all, locating, loading, error, locate } = useNearbyStations();
+  const filters = useFilters();
+  const stations = useMemo(() => applyFilters(all, filters), [all, filters]);
+  const [selectedId, setSelectedId] = useState<string | null>(params.id ?? null);
   const selected = stations.find((s) => s.id === selectedId) ?? null;
   // routing = ביקשו מסלול לעמדה שנבחרה.
   const [routing, setRouting] = useState(params.route === '1');
@@ -24,7 +28,7 @@ export default function MapScreen() {
   const [routeError, setRouteError] = useState<string | null>(null);
 
   // בחירה של עמדה אחרת (או ביטול) סוגרת את המסלול.
-  const select = useCallback((id: number | null) => {
+  const select = useCallback((id: string | null) => {
     setSelectedId(id);
     setRouting(false);
   }, []);
@@ -80,11 +84,14 @@ export default function MapScreen() {
           <Icon name={{ ios: 'location.fill', android: 'my_location', web: 'my_location' }} size={18} color={colors.primaryDark} />
         </Pressable>
       </View>
+      <View style={[s.filters, { top: insets.top + 62 }]}>
+        <StationFilters />
+      </View>
 
       {selected ? (
         <View style={[findStyles.sheet, { bottom: insets.bottom + 12 }]} accessibilityLiveRegion="polite">
           <View style={findStyles.sheetInner}>
-            {routing ? (
+            {routing && selected.kind === 'public' ? (
               <RouteCard station={selected} route={route} error={routeError} onCancel={() => setRouting(false)} />
             ) : (
               <StationCard station={selected} onRoute={() => setRouting(true)} />
@@ -98,6 +105,7 @@ export default function MapScreen() {
 
 const s = StyleSheet.create({
   top: { position: 'absolute', start: 12, end: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  filters: { position: 'absolute', start: 0, end: 0 },
   circle: {
     width: 44,
     height: 44,

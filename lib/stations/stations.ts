@@ -66,3 +66,49 @@ export async function publishStation(id: string): Promise<void> {
   const { error } = await supabase.from('stations').update({ status: 'active' }).eq('id', id);
   if (error) throw error;
 }
+
+// ---- הנחיות הספק לעמדה (US-49, US-54): מתי פתוחה, כמה זמן, ומה חשוב בתור ----
+export type StationRules = {
+  open_days: number[] | null; // 0 = ראשון. null = עוד לא הוגדר, והעמדה סגורה
+  open_from: string; // HH:MM:SS
+  open_to: string;
+  max_minutes: number;
+  distance_weight: number; // אחוז הקרבה בציון; השאר לטעינה קצרה
+};
+
+export type StationStatus = 'draft' | 'active' | 'inactive' | 'suspended';
+export type MyStation = StationRules & { id: string; name: string; area: string; status: StationStatus };
+
+const RULES = 'open_days, open_from, open_to, max_minutes, distance_weight';
+
+// הסינון לפי host_id נחוץ: כל מחובר רואה גם עמדות פעילות של אחרים.
+export async function listMyStations(): Promise<MyStation[]> {
+  const user = await currentUser();
+  if (!user) throw new Error('לא מחוברים.');
+  const { data, error } = await supabase
+    .from('stations')
+    .select(`id, name, area, status, ${RULES}`)
+    .eq('host_id', user.id)
+    .order('created_at');
+  if (error) throw new Error('לא הצלחנו לטעון את העמדות שלך. נסו שוב.');
+  return data;
+}
+
+export async function saveRules(id: string, rules: StationRules): Promise<void> {
+  const { data, error } = await supabase.from('stations').update(rules).eq('id', id).select('id');
+  if (error || !data.length) throw new Error('ההנחיות לא נשמרו. נסו שוב.');
+}
+
+// מה שנהג רואה לפני הזמנה: בלי כתובת מדויקת.
+export type StationInfo = StationDetails & Pick<StationRules, 'open_days' | 'max_minutes'> & { id: string; photos: string[] };
+
+export async function getStation(id: string): Promise<StationInfo> {
+  const { data, error } = await supabase
+    .from('stations')
+    .select('id, name, description, area, connector_type, power_kw, price_per_hour, open_days, max_minutes, station_photos(path)')
+    .eq('id', id)
+    .maybeSingle();
+  if (error || !data) throw new Error('העמדה לא נמצאה או שאינה פעילה כרגע.');
+  const { station_photos, ...station } = data;
+  return { ...station, photos: station_photos.map((p) => supabase.storage.from(BUCKET).getPublicUrl(p.path).data.publicUrl) };
+}

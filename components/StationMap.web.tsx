@@ -2,26 +2,29 @@
 // מפת העמדות של הנהג (Google Maps, באתר): המיקום שלי, וסמן לכל עמדה בצבע לפי מרחק (US-22, US-113).
 // לחיצה על סמן בוחרת עמדה; לחיצה על המפה מבטלת את הבחירה.
 // כשיש מסלול: זרם חשמלי זורם לאורך הכביש מהנהג אל העמדה (RouteLayer).
-import { APIProvider, AdvancedMarker, Map, Pin, useMap } from '@vis.gl/react-google-maps';
+import { APILoadingStatus, APIProvider, AdvancedMarker, Map, Pin, useApiLoadingStatus, useMap } from '@vis.gl/react-google-maps';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
+import { LOCKED } from '@/components/stations/StationCards';
 import { EmptyState } from '@/components/ui';
 import { distanceBand } from '@/lib/distance';
 import { GOOGLE_MAPS_KEY, GOOGLE_MAP_ID, hasGoogleMaps } from '@/lib/maps/google';
 import { LatLng } from '@/lib/maps/route';
-import { PublicStation } from '@/lib/publicStations';
+import { Station } from '@/lib/stations/nearby';
 
 export type StationMapProps = {
   me: { lat: number; lng: number };
-  stations: PublicStation[];
-  selectedId: number | null;
-  onSelect: (id: number | null) => void;
+  stations: Station[];
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+  // Google לא נטען (מפתח, חיוב או רשת): המסך מציג רשימה במקום המפה.
+  onFail?: () => void;
   // המסלול לעמדה שנבחרה, אם ביקשו ניווט.
   routePath?: LatLng[] | null;
 };
 
-export function StationMap({ me, stations, selectedId, onSelect, routePath }: StationMapProps) {
+export function StationMap({ me, stations, selectedId, onSelect, onFail, routePath }: StationMapProps) {
   if (!hasGoogleMaps) {
     return (
       <EmptyState
@@ -35,6 +38,7 @@ export function StationMap({ me, stations, selectedId, onSelect, routePath }: St
   const selected = stations.find((s) => s.id === selectedId) ?? null;
   return (
     <APIProvider apiKey={GOOGLE_MAPS_KEY} language="he" region="IL">
+      <FailureWatch onFail={onFail} />
       <Map
         style={{ width: '100%', height: '100%' }}
         mapId={GOOGLE_MAP_ID}
@@ -51,14 +55,21 @@ export function StationMap({ me, stations, selectedId, onSelect, routePath }: St
         {(routePath ? stations.filter((s) => s.id === selectedId) : stations).map((s) => {
           const band = distanceBand(s.distance_km);
           const isSelected = s.id === selectedId;
+          const locked = s.kind === 'private' && s.state !== 'free';
           return (
             <AdvancedMarker
               key={s.id}
               position={{ lat: s.lat, lng: s.lng }}
-              title={`${s.name}, ${s.distance_km.toFixed(1)} ק״מ`}
+              title={`${s.name}, ${s.distance_km.toFixed(1)} ק״מ${locked ? ', לא פנויה עכשיו' : ''}`}
               zIndex={isSelected ? 999 : undefined}
               onClick={() => onSelect(s.id)}>
-              <Pin background={band.color} borderColor="#fff" glyphColor="#fff" scale={isSelected ? 1.35 : 1} />
+              <Pin
+                background={locked ? LOCKED : band.color}
+                borderColor="#fff"
+                glyphColor="#fff"
+                glyphText={locked ? '🔒' : s.kind === 'private' ? '⌂' : undefined}
+                scale={isSelected ? 1.35 : 1}
+              />
             </AdvancedMarker>
           );
         })}
@@ -68,8 +79,25 @@ export function StationMap({ me, stations, selectedId, onSelect, routePath }: St
   );
 }
 
+function FailureWatch({ onFail }: { onFail?: () => void }) {
+  const status = useApiLoadingStatus();
+  useEffect(() => {
+    if (status === APILoadingStatus.AUTH_FAILURE || status === APILoadingStatus.FAILED) onFail?.();
+  }, [status, onFail]);
+  // כשהחיוב ב-Google כבוי אין אירוע שגיאה, רק חלון שהיא מוסיפה לדף. הכפתור שלו הוא הסימן היחיד.
+  useEffect(() => {
+    if (!onFail) return;
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('.dismissButton')) onFail();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [onFail]);
+  return null;
+}
+
 // מזיז את המפה אל העמדה שנבחרה.
-function FollowSelection({ target }: { target: PublicStation | null }) {
+function FollowSelection({ target }: { target: Station | null }) {
   const map = useMap();
   useEffect(() => {
     if (map && target) map.panTo({ lat: target.lat, lng: target.lng });

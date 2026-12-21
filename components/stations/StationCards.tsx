@@ -1,32 +1,82 @@
 // כרטיסי העמדות של מסך החיפוש ומסך המפה: עמדה, מסלול, Waze וכותרת טווח מרחק.
+import { router } from 'expo-router';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon, colors, radius, shadow } from '@/components/ui';
 import { Band, distanceBand } from '@/lib/distance';
 import { Route, formatDuration } from '@/lib/maps/route';
-import { PublicStation } from '@/lib/publicStations';
+import { dayText, timeText } from '@/lib/bookings/bookings';
+import { HostItem, PublicItem, Station } from '@/lib/stations/nearby';
+import { CONNECTORS } from '@/lib/stations/stations';
 
 // US-115: ניווט ב-Waze.
-const wazeUrl = (s: PublicStation) => `https://waze.com/ul?ll=${s.lat},${s.lng}&navigate=yes`;
+const wazeUrl = (s: PublicItem) => `https://waze.com/ul?ll=${s.lat},${s.lng}&navigate=yes`;
+
+// עמדה סגורה או תפוסה: אפורה, עם מנעול וטקסט (US-117).
+export const LOCKED = '#667085';
 
 // onRoute: במפה, הכפתור הראשי מציג את המסלול עם הזרם. ברשימה אין מפה, ולכן ישר Waze.
-export function StationCard({ station: s, onRoute }: { station: PublicStation; onRoute?: () => void }) {
+export function StationCard({ station: s, onRoute }: { station: Station; onRoute?: () => void }) {
   const band = distanceBand(s.distance_km);
+  const locked = s.kind === 'private' && s.state !== 'free';
   return (
-    <View style={[findStyles.card, { borderStartWidth: 4, borderStartColor: band.color }]}>
+    <View style={[findStyles.card, { borderStartWidth: 4, borderStartColor: locked ? LOCKED : band.color }]}>
       <View style={findStyles.cardTop}>
-        <View style={findStyles.bolt}>
-          <Icon name={{ ios: 'bolt.fill', android: 'bolt', web: 'bolt' }} size={20} color="#fff" />
+        <View style={[findStyles.bolt, locked && { backgroundColor: LOCKED }]}>
+          <Icon
+            name={
+              locked
+                ? { ios: 'lock.fill', android: 'lock', web: 'lock' }
+                : s.kind === 'private'
+                  ? { ios: 'house.fill', android: 'home', web: 'home' }
+                  : { ios: 'bolt.fill', android: 'bolt', web: 'bolt' }
+            }
+            size={20}
+            color="#fff"
+          />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={findStyles.cardTitle} numberOfLines={2}>
             {s.name}
           </Text>
+          <Text style={findStyles.muted}>{s.kind === 'private' ? `ביתית · ${s.area}` : 'ציבורית · אין מידע על זמינות'}</Text>
         </View>
         <View style={[findStyles.distance, { backgroundColor: band.soft }]}>
           <Text style={[findStyles.distanceText, { color: band.color }]}>{s.distance_km.toFixed(1)} ק״מ</Text>
         </View>
       </View>
+      {s.kind === 'private' ? <PrivateBody station={s} /> : <PublicBody station={s} onRoute={onRoute} />}
+    </View>
+  );
+}
+
+// עמדה של מארח: מצב, מחיר וכניסה להזמנה. בלי ניווט, כי הכתובת נחשפת רק אחרי הזמנה מאושרת.
+function PrivateBody({ station: s }: { station: HostItem }) {
+  const next = s.next_free_at ? ` ${dayText(s.next_free_at)}, ${timeText(s.next_free_at)}` : null;
+  const state =
+    s.state === 'free' ? 'פנויה עכשיו' : s.state === 'busy' ? `תפוסה${next ? `, מתפנה${next}` : ''}` : next ? `סגורה, נפתחת${next}` : 'סגורה, עוד אין שעות';
+  return (
+    <>
+      <View style={findStyles.badges}>
+        <Badge label={state} fast={s.state !== 'free'} />
+        <Text style={[findStyles.muted, { marginStart: 'auto' }]}>
+          {s.price_per_hour} ₪ לשעה · {s.power_kw} קילוואט · {CONNECTORS[s.connector_type]}
+        </Text>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`הזמנת טעינה ב${s.name}`}
+        onPress={() => router.push({ pathname: '/station/[id]', params: { id: s.id } })}
+        style={({ pressed }) => [findStyles.routeBtn, pressed && { opacity: 0.8 }]}>
+        <Text style={findStyles.routeBtnText}>{s.state === 'free' ? 'הזמנת טעינה' : s.state === 'busy' ? 'כניסה לתור או זמן אחר' : 'בחירת זמן אחר'}</Text>
+      </Pressable>
+    </>
+  );
+}
+
+function PublicBody({ station: s, onRoute }: { station: PublicItem; onRoute?: () => void }) {
+  return (
+    <>
       <View style={findStyles.badges}>
         {s.fast_points > 0 ? <Badge label={`${s.fast_points} מהירות`} fast /> : null}
         {s.slow_points > 0 ? <Badge label={`${s.slow_points} רגילות`} /> : null}
@@ -44,11 +94,11 @@ export function StationCard({ station: s, onRoute }: { station: PublicStation; o
       ) : (
         <WazeButton station={s} />
       )}
-    </View>
+    </>
   );
 }
 
-function WazeButton({ station: s, primary }: { station: PublicStation; primary?: boolean }) {
+function WazeButton({ station: s, primary }: { station: PublicItem; primary?: boolean }) {
   return (
     <Pressable
       accessibilityRole="link"
@@ -72,7 +122,7 @@ export function RouteCard({
   error,
   onCancel,
 }: {
-  station: PublicStation;
+  station: PublicItem;
   route: Route | null;
   error: string | null;
   onCancel: () => void;

@@ -39,6 +39,7 @@ export default function NewStationScreen() {
   const [photos, setPhotos] = useState<Photo[]>([]);
   // אם השמירה נכשלה באמצע, ניסיון נוסף ממשיך באותה טיוטה ולא יוצר עמדה כפולה.
   const [stationId, setStationId] = useState<string | null>(null);
+  const [publishedId, setPublishedId] = useState<string | null>(null);
   const [step, setStep] = useState<'edit' | 'review' | 'done'>('edit');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -120,6 +121,7 @@ export default function NewStationScreen() {
       setPoint(null);
       setPhotos([]);
       setStationId(null);
+      setPublishedId(id);
       setStep('done');
     } catch {
       setError('העמדה עוד לא פורסמה. בדקו את החיבור ונסו שוב, הפרטים נשמרו במסך.');
@@ -162,8 +164,14 @@ export default function NewStationScreen() {
       <FormScreen>
         {header}
         <Text style={styles.title}>העמדה פורסמה</Text>
-        <Text style={styles.subtitle}>נהגים יראו את האזור, ולא את הכתובת המדויקת.</Text>
-        <PrimaryButton title="לעמדות שלי" onPress={() => { setStep('edit'); router.replace('/stations'); }} />
+        <Text style={styles.subtitle}>נהגים יראו את האזור, ולא את הכתובת המדויקת. נשאר להגדיר ימים ושעות, ועד אז העמדה סגורה.</Text>
+        <PrimaryButton
+          title="הגדרת שעות והנחיות"
+          onPress={() => {
+            setStep('edit');
+            router.replace({ pathname: '/stations/[id]', params: { id: publishedId! } });
+          }}
+        />
         <PrimaryButton title="הוספת עמדה נוספת" variant="outline" onPress={() => setStep('edit')} />
       </FormScreen>
     );
