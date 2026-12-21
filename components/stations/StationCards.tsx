@@ -1,15 +1,16 @@
-// כרטיסי העמדות של מסך החיפוש ומסך המפה: עמדה, מסלול, Waze וכותרת טווח מרחק.
+// כרטיסי העמדות של מסך החיפוש (מפה ורשימה): עמדה, מסלול, ניווט ב-Google Maps או ב-Waze, וכותרת טווח מרחק.
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon, colors, radius, shadow } from '@/components/ui';
 import { Band, distanceBand } from '@/lib/distance';
+import { googleMapsNavigationUrl, wazeNavigationUrl } from '@/lib/maps/google';
 import { Route, formatDuration } from '@/lib/maps/route';
 import { PublicStation } from '@/lib/publicStations';
 
-// US-115: ניווט ב-Waze.
-const wazeUrl = (s: PublicStation) => `https://waze.com/ul?ll=${s.lat},${s.lng}&navigate=yes`;
+// US-115: הניווט עצמו ב-Google Maps.
+const navigate = (s: PublicStation) => Linking.openURL(googleMapsNavigationUrl(s.lat, s.lng));
 
-// onRoute: במפה, הכפתור הראשי מציג את המסלול עם הזרם. ברשימה אין מפה, ולכן ישר Waze.
+// onRoute: הכפתור הראשי מציג את המסלול עם הזרם על המפה שלנו. בלי מפה (בטלפון), ישר ל-Google Maps.
 export function StationCard({ station: s, onRoute }: { station: PublicStation; onRoute?: () => void }) {
   const band = distanceBand(s.distance_km);
   return (
@@ -42,30 +43,45 @@ export function StationCard({ station: s, onRoute }: { station: PublicStation; o
           <Text style={findStyles.routeBtnText}>ניווט לעמדה</Text>
         </Pressable>
       ) : (
-        <WazeButton station={s} />
+        <NavigateButton station={s} />
       )}
+      <WazeButton lat={s.lat} lng={s.lng} name={s.name} />
     </View>
   );
 }
 
-function WazeButton({ station: s, primary }: { station: PublicStation; primary?: boolean }) {
+// US-115: פותח ניווט ב-Waze. onPress מחליף את הפתיחה הישירה (למשל כדי לשאול קודם "יוצאים עכשיו?").
+export function WazeButton({ lat, lng, name, onPress }: { lat: number; lng: number; name: string; onPress?: () => void }) {
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`נסיעה ב-Waze אל ${s.name}`}
-      onPress={() => Linking.openURL(wazeUrl(s))}
+      accessibilityLabel={`ניווט ב-Waze אל ${name}`}
+      onPress={onPress ?? (() => Linking.openURL(wazeNavigationUrl(lat, lng)))}
+      style={({ pressed }) => [findStyles.waze, { flex: 1 }, pressed && { opacity: 0.8 }]}>
+      <Icon name={{ ios: 'car.fill', android: 'directions_car', web: 'directions_car' }} size={18} color={WAZE_TEXT} />
+      <Text style={findStyles.wazeText}>הכי מהיר עם Waze</Text>
+    </Pressable>
+  );
+}
+
+function NavigateButton({ station: s, primary }: { station: PublicStation; primary?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`ניווט ב-Google Maps אל ${s.name}`}
+      onPress={() => navigate(s)}
       style={({ pressed }) => [primary ? findStyles.routeBtn : findStyles.directions, { flex: 1 }, pressed && { opacity: 0.8 }]}>
       <Icon
         name={{ ios: 'arrow.triangle.turn.up.right.diamond.fill', android: 'directions', web: 'directions' }}
         size={18}
         color={primary ? '#fff' : colors.primaryDark}
       />
-      <Text style={primary ? findStyles.routeBtnText : findStyles.directionsText}>{primary ? 'נסיעה ב-Waze' : 'ניווט ב-Waze'}</Text>
+      <Text style={primary ? findStyles.routeBtnText : findStyles.directionsText}>{primary ? 'יציאה לדרך' : 'ניווט ב-Google Maps'}</Text>
     </Pressable>
   );
 }
 
-// הכרטיס בזמן ניווט: מרחק וזמן בכביש, Waze, וביטול.
+// הכרטיס בזמן ניווט: מרחק וזמן בכביש, יציאה לדרך ב-Google Maps או ב-Waze, וביטול.
 export function RouteCard({
   station: s,
   route,
@@ -104,12 +120,15 @@ export function RouteCard({
         </View>
       )}
       <View style={findStyles.routeActions}>
-        <WazeButton station={s} primary />
+        <NavigateButton station={s} primary />
+        <WazeButton lat={s.lat} lng={s.lng} name={s.name} />
+      </View>
+      <View style={findStyles.routeActions}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="ביטול הניווט"
           onPress={onCancel}
-          style={({ pressed }) => [findStyles.cancelBtn, pressed && { opacity: 0.7 }]}>
+          style={({ pressed }) => [findStyles.cancelBtn, { flex: 1 }, pressed && { opacity: 0.7 }]}>
           <Text style={findStyles.cancelText}>ביטול</Text>
         </Pressable>
       </View>
@@ -136,6 +155,10 @@ function Badge({ label, fast }: { label: string; fast?: boolean }) {
     </View>
   );
 }
+
+// הצבעים של Waze: תכלת וכחול כהה.
+const WAZE_BG = '#E6F7FD';
+const WAZE_TEXT = '#0B5A7A';
 
 export const findStyles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
@@ -190,6 +213,17 @@ export const findStyles = StyleSheet.create({
     borderRadius: radius.md,
     paddingVertical: 11,
   },
+  waze: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: WAZE_BG,
+    borderRadius: radius.md,
+    minHeight: 44,
+    paddingVertical: 11,
+  },
+  wazeText: { color: WAZE_TEXT, fontWeight: '700', fontSize: 15 },
   directionsText: { color: colors.primaryDark, fontWeight: '700', fontSize: 15 },
   routeBtn: {
     flexDirection: 'row',

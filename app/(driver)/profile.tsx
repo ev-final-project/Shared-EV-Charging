@@ -45,6 +45,13 @@ export default function ProfileScreen() {
         </View>
       ) : null}
       <View style={s.group}>
+        <ListRow
+          icon={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }}
+          label="ההזמנות שלי"
+          onPress={() => router.push('/profile/bookings')}
+        />
+      </View>
+      <View style={s.group}>
         <ListRow icon={{ ios: 'person.fill', android: 'person', web: 'person' }} label="עריכת פרופיל" onPress={() => router.push('/profile/edit')} />
         <View style={s.divider} />
         <ListRow icon={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} label="שינוי סיסמה" onPress={() => router.push('/profile/new-password')} />

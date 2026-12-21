@@ -1,14 +1,17 @@
 /// <reference types="google.maps" />
 // מפת העמדות של הנהג (Google Maps, באתר): המיקום שלי, וסמן לכל עמדה בצבע לפי מרחק (US-22, US-113).
+// המפה "שלנו": רק הכבישים והשטח בצבעים רכים, בלי עסקים, תחבורה ציבורית, אייקונים וכפתורים של Google.
+// לכן אין Map ID (עיצוב JSON לא עובד איתו), והסמנים הם HTML משלנו (HtmlMarker) ולא AdvancedMarker.
 // לחיצה על סמן בוחרת עמדה; לחיצה על המפה מבטלת את הבחירה.
 // כשיש מסלול: זרם חשמלי זורם לאורך הכביש מהנהג אל העמדה (RouteLayer).
-import { APIProvider, AdvancedMarker, Map, Pin, useMap } from '@vis.gl/react-google-maps';
-import { useEffect } from 'react';
+import { APIProvider, Map, useMap } from '@vis.gl/react-google-maps';
+import { ReactNode, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { View } from 'react-native';
 
-import { EmptyState } from '@/components/ui';
+import { EmptyState, Icon } from '@/components/ui';
 import { distanceBand } from '@/lib/distance';
-import { GOOGLE_MAPS_KEY, GOOGLE_MAP_ID, hasGoogleMaps } from '@/lib/maps/google';
+import { GOOGLE_MAPS_KEY, hasGoogleMaps } from '@/lib/maps/google';
 import { LatLng } from '@/lib/maps/route';
 import { PublicStation } from '@/lib/publicStations';
 
@@ -19,9 +22,31 @@ export type StationMapProps = {
   onSelect: (id: number | null) => void;
   // המסלול לעמדה שנבחרה, אם ביקשו ניווט.
   routePath?: LatLng[] | null;
+  // כמה פיקסלים בתחתית המפה מוסתרים מתחת לכרטיס, כדי שהמסלול לא ייפול מתחתיו.
+  bottomInset?: number;
 };
 
-export function StationMap({ me, stations, selectedId, onSelect, routePath }: StationMapProps) {
+// העיצוב: מפה שקטה, רק גוף המפה. אין עסקים, אין תחנות, אין אייקונים; שמות רחובות חלשים לצורך התמצאות.
+const QUIET_STYLE: google.maps.MapTypeStyle[] = [
+  { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ visibility: 'on' }, { color: '#DCEFE3' }] },
+  { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+  { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+  { featureType: 'administrative', elementType: 'geometry', stylers: [{ visibility: 'off' }] },
+  { featureType: 'administrative.land_parcel', stylers: [{ visibility: 'off' }] },
+  { featureType: 'administrative.neighborhood', stylers: [{ visibility: 'off' }] },
+  { featureType: 'landscape', elementType: 'geometry', stylers: [{ color: '#F3F5F4' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#CFE3EC' }] },
+  { featureType: 'water', elementType: 'labels', stylers: [{ visibility: 'off' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#FFFFFF' }] },
+  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#E4E9E7' }] },
+  { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#98A2B3' }] },
+  { featureType: 'road', elementType: 'labels.text.stroke', stylers: [{ color: '#FFFFFF' }] },
+  { featureType: 'road.local', elementType: 'labels', stylers: [{ visibility: 'off' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#667085' }] },
+];
+
+export function StationMap({ me, stations, selectedId, onSelect, routePath, bottomInset = 0 }: StationMapProps) {
   if (!hasGoogleMaps) {
     return (
       <EmptyState
@@ -37,35 +62,133 @@ export function StationMap({ me, stations, selectedId, onSelect, routePath }: St
     <APIProvider apiKey={GOOGLE_MAPS_KEY} language="he" region="IL">
       <Map
         style={{ width: '100%', height: '100%' }}
-        mapId={GOOGLE_MAP_ID}
+        styles={QUIET_STYLE}
         defaultCenter={me}
         defaultZoom={13}
         gestureHandling="greedy"
         disableDefaultUI
-        zoomControl
+        keyboardShortcuts={false}
         clickableIcons={false}
         onClick={() => onSelect(null)}>
-        <AdvancedMarker position={me} title="המיקום שלך" zIndex={1000}>
-          <View style={dot} />
-        </AdvancedMarker>
-        {(routePath ? stations.filter((s) => s.id === selectedId) : stations).map((s) => {
-          const band = distanceBand(s.distance_km);
-          const isSelected = s.id === selectedId;
-          return (
-            <AdvancedMarker
-              key={s.id}
-              position={{ lat: s.lat, lng: s.lng }}
-              title={`${s.name}, ${s.distance_km.toFixed(1)} ק״מ`}
-              zIndex={isSelected ? 999 : undefined}
-              onClick={() => onSelect(s.id)}>
-              <Pin background={band.color} borderColor="#fff" glyphColor="#fff" scale={isSelected ? 1.35 : 1} />
-            </AdvancedMarker>
-          );
-        })}
-        {routePath ? <RouteLayer path={routePath} /> : <FollowSelection target={selected} />}
+        <HtmlMarker position={me} zIndex={1000} anchor="center">
+          <View style={dot} accessibilityLabel="המיקום שלך" />
+        </HtmlMarker>
+        {(routePath ? stations.filter((s) => s.id === selectedId) : stations).map((s) => (
+          <HtmlMarker key={s.id} position={{ lat: s.lat, lng: s.lng }} zIndex={s.id === selectedId ? 999 : 1} onClick={() => onSelect(s.id)}>
+            <StationPin color={distanceBand(s.distance_km).color} selected={s.id === selectedId} label={`${s.name}, ${s.distance_km.toFixed(1)} ק״מ`} />
+          </HtmlMarker>
+        ))}
+        {routePath ? <RouteLayer path={routePath} bottomInset={bottomInset} /> : <FollowSelection target={selected} />}
       </Map>
     </APIProvider>
   );
+}
+
+// הסמן של עמדה: עיגול בצבע טווח המרחק עם ברק, וחוד קטן שמצביע על המקום.
+function StationPin({ color, selected, label }: { color: string; selected: boolean; label: string }) {
+  const size = selected ? 40 : 32;
+  return (
+    <View
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={{ alignItems: 'center', cursor: 'pointer' }}>
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: color,
+          borderWidth: 3,
+          borderColor: '#fff',
+          alignItems: 'center',
+          justifyContent: 'center',
+          boxShadow: selected ? '0 4px 14px rgba(16,24,40,0.35)' : '0 2px 6px rgba(16,24,40,0.25)',
+        }}>
+        <Icon name={{ ios: 'bolt.fill', android: 'bolt', web: 'bolt' }} size={selected ? 20 : 16} color="#fff" />
+      </View>
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          marginTop: -2,
+          borderLeftWidth: 6,
+          borderRightWidth: 6,
+          borderTopWidth: 8,
+          borderLeftColor: 'transparent',
+          borderRightColor: 'transparent',
+          borderTopColor: '#fff',
+        }}
+      />
+    </View>
+  );
+}
+
+// סמן HTML משלנו על המפה (OverlayView), כדי שלא נצטרך Map ID.
+// anchor="bottom": הנקודה היא תחתית הסמן (חוד הסיכה). "center": מרכז הסמן (המיקום שלי).
+function HtmlMarker({
+  position,
+  zIndex,
+  anchor = 'bottom',
+  onClick,
+  children,
+}: {
+  position: LatLng;
+  zIndex?: number;
+  anchor?: 'bottom' | 'center';
+  onClick?: () => void;
+  children: ReactNode;
+}) {
+  const map = useMap();
+  const [container] = useState(() => {
+    const el = document.createElement('div');
+    el.style.position = 'absolute';
+    return el;
+  });
+  const overlay = useRef<google.maps.OverlayView | null>(null);
+  const pos = useRef(position);
+  pos.current = position;
+
+  useEffect(() => {
+    if (!map) return;
+    const g = google.maps;
+    g.OverlayView.preventMapHitsAndGesturesFrom(container);
+    const o = new g.OverlayView();
+    o.onAdd = () => o.getPanes()?.overlayMouseTarget.appendChild(container);
+    o.draw = () => {
+      const p = o.getProjection()?.fromLatLngToDivPixel(new g.LatLng(pos.current));
+      if (!p) return;
+      container.style.left = `${p.x}px`;
+      container.style.top = `${p.y}px`;
+    };
+    o.onRemove = () => container.remove();
+    o.setMap(map);
+    overlay.current = o;
+    return () => {
+      o.setMap(null);
+      overlay.current = null;
+    };
+  }, [map, container]);
+
+  useEffect(() => {
+    overlay.current?.draw();
+  }, [position.lat, position.lng]);
+
+  useEffect(() => {
+    container.style.transform = anchor === 'bottom' ? 'translate(-50%, -100%)' : 'translate(-50%, -50%)';
+    container.style.zIndex = String(zIndex ?? 0);
+  }, [container, anchor, zIndex]);
+
+  useEffect(() => {
+    if (!onClick) return;
+    const handler = (e: MouseEvent) => {
+      e.stopPropagation();
+      onClick();
+    };
+    container.addEventListener('click', handler);
+    return () => container.removeEventListener('click', handler);
+  }, [container, onClick]);
+
+  return createPortal(children, container);
 }
 
 // מזיז את המפה אל העמדה שנבחרה.
@@ -93,7 +216,7 @@ const SPEED = 60; // פיקסלים לשנייה
 const BOLT_PATH = 'M 1.5,-7 L -3.5,1 L -0.5,1 L -1.5,7 L 3.5,-1 L 0.5,-1 Z';
 const DOT_PATH = 'M -1,0 A 1,1 0 1,0 1,0 A 1,1 0 1,0 -1,0';
 
-function RouteLayer({ path }: { path: LatLng[] }) {
+function RouteLayer({ path, bottomInset }: { path: LatLng[]; bottomInset: number }) {
   const map = useMap();
 
   useEffect(() => {
@@ -103,7 +226,7 @@ function RouteLayer({ path }: { path: LatLng[] }) {
     // המצלמה: כל המסלול בתמונה, עם מקום לכרטיס בתחתית.
     const bounds = new g.LatLngBounds();
     path.forEach((p) => bounds.extend(p));
-    map.fitBounds(bounds, { top: 60, bottom: 240, left: 40, right: 40 });
+    map.fitBounds(bounds, { top: 50, bottom: bottomInset + 40, left: 40, right: 40 });
 
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -222,7 +345,7 @@ function RouteLayer({ path }: { path: LatLng[] }) {
       cancelAnimationFrame(frame);
       [cable, core, flow].forEach((l) => l.setMap(null));
     };
-  }, [map, path]);
+  }, [map, path, bottomInset]);
 
   return null;
 }

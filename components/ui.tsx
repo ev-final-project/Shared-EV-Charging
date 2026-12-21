@@ -39,7 +39,7 @@ export const shadow: ViewStyle = Platform.select({
   default: { shadowColor: '#101828', shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
 })!;
 
-type IconName = SymbolViewProps['name'];
+export type IconName = SymbolViewProps['name'];
 
 // Cross-platform icon: SF Symbols on iOS, Material Symbols on Android/web.
 export function Icon({ name, size = 22, color = colors.text }: { name: IconName; size?: number; color?: string }) {

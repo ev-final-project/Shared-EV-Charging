@@ -1,22 +1,30 @@
-// מסך החיפוש: חלון מפה קטן (לחיצה פותחת את המפה במסך מלא) ומתחתיו העמדות הקרובות לפי טווחי מרחק.
-import { router } from 'expo-router';
-import { useMemo } from 'react';
+// המסך הראשי: מפת העמדות או רשימת העמדות (אחת מהן, מחליפים למעלה).
+// המפה לא תופסת את כל המסך: היא בתוך המסך, בין הכותרת לסרגל הטאבים.
+// במפה: בוחרים עמדה, רואים מסלול עם הזרם, ויוצאים לדרך ב-Google Maps.
+// ברשימה: העמדות הקרובות לפי טווחי מרחק; "ניווט לעמדה" עובר למפה ומציג את המסלול.
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NotificationBell } from '@/components/NotificationBell';
 import { StationMap } from '@/components/StationMap';
-import { BandHeader, StationCard, findStyles as styles } from '@/components/stations/StationCards';
-import { EmptyState, Icon, PrimaryButton, colors, radius, shadow } from '@/components/ui';
+import { BandHeader, RouteCard, StationCard, findStyles } from '@/components/stations/StationCards';
+import { EmptyState, Icon, IconName, PrimaryButton, colors, radius, shadow } from '@/components/ui';
 import { DISTANCE_BANDS, distanceBand } from '@/lib/distance';
+import { Route, computeRoute } from '@/lib/maps/route';
 import { PublicStation } from '@/lib/publicStations';
-import { Coords, MAX_RADIUS_KM, useNearbyStations } from '@/lib/useNearbyStations';
+import { MAX_RADIUS_KM, useNearbyStations } from '@/lib/useNearbyStations';
 
 // כמה עמדות מציגים לכל היותר בכל טווח מרחק.
 const PER_BAND = 10;
 
-// המפה קיימת כרגע רק באתר. בטלפון (Expo Go) מוצגת רק הרשימה.
+// המפה קיימת כרגע רק באתר. בטלפון (Expo Go) מוצגת רק הרשימה, בלי מתג.
 const MAP_AVAILABLE = Platform.OS === 'web';
+
+// מקום למסלול מעל הכרטיס שבתחתית המפה.
+const SHEET_SPACE = 230;
+
+type View_ = 'map' | 'list';
 
 // מחלק לטווחים (העמדות כבר ממוינות מהקרובה), ושומר עד PER_BAND בכל טווח.
 function groupByBand(stations: PublicStation[]) {
@@ -26,31 +34,77 @@ function groupByBand(stations: PublicStation[]) {
   }).filter((section) => section.total > 0);
 }
 
-const openMap = (params?: { id: string; route: string }) => router.push({ pathname: '/map', params });
-
 export default function FindScreen() {
   const { coords, stations, locating, loading, error, locate } = useNearbyStations();
   const sections = useMemo(() => groupByBand(stations), [stations]);
+  const [view, setView] = useState<View_>(MAP_AVAILABLE ? 'map' : 'list');
+
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const selected = stations.find((s) => s.id === selectedId) ?? null;
+  // routing = ביקשו מסלול לעמדה שנבחרה.
+  const [routing, setRouting] = useState(false);
+  const [route, setRoute] = useState<Route | null>(null);
+  const [routeError, setRouteError] = useState<string | null>(null);
+
+  // בחירה של עמדה אחרת (או ביטול) סוגרת את המסלול.
+  const select = useCallback((id: number | null) => {
+    setSelectedId(id);
+    setRouting(false);
+  }, []);
+
+  // מהרשימה: עוברים למפה ומציגים מסלול לעמדה.
+  const routeTo = useCallback((id: number) => {
+    setSelectedId(id);
+    setRouting(true);
+    setView('map');
+  }, []);
+
+  useEffect(() => {
+    setRoute(null);
+    setRouteError(null);
+    if (!routing || !selected || !coords) return;
+    const ctrl = new AbortController();
+    computeRoute(coords, { lat: selected.lat, lng: selected.lng }, ctrl.signal)
+      .then(setRoute)
+      .catch((e) => {
+        if (!ctrl.signal.aborted) setRouteError((e as Error).message);
+      });
+    return () => ctrl.abort();
+    // selected משתנה רק כשמחליפים עמדה, ואז routing כבר false.
+  }, [routing, selectedId, coords, selected !== null]);
+
+  const countText = `${stations.length === 1 ? 'עמדה אחת' : `${stations.length} עמדות`} עד ${MAX_RADIUS_KM} ק״מ ממך`;
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <View style={styles.header}>
-        <Text style={styles.eyebrow}>עמדות טעינה</Text>
-        <View style={styles.titleRow}>
-          <Text style={[styles.title, { flex: 1 }]} accessibilityRole="header">
-            מצאו עמדת טעינה
-          </Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="רענון המיקום שלי" onPress={locate} style={styles.locateBtn}>
-            <Icon name={{ ios: 'location.fill', android: 'my_location', web: 'my_location' }} size={18} color={colors.primaryDark} />
-          </Pressable>
-          <NotificationBell />
-        </View>
+    <SafeAreaView style={findStyles.screen} edges={['top']}>
+      <View style={s.header}>
+        <Text style={s.title} accessibilityRole="header">
+          מצאו עמדת טעינה
+        </Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="רענון המיקום שלי" onPress={locate} style={findStyles.locateBtn}>
+          <Icon name={{ ios: 'location.fill', android: 'my_location', web: 'my_location' }} size={18} color={colors.primaryDark} />
+        </Pressable>
+        <NotificationBell />
       </View>
 
+      {MAP_AVAILABLE ? (
+        <View style={s.toggleWrap}>
+          <View style={s.toggle} accessibilityRole="tablist">
+            <ToggleButton label="מפה" icon={{ ios: 'map.fill', android: 'map', web: 'map' }} active={view === 'map'} onPress={() => setView('map')} />
+            <ToggleButton
+              label="רשימה"
+              icon={{ ios: 'list.bullet', android: 'list', web: 'list' }}
+              active={view === 'list'}
+              onPress={() => setView('list')}
+            />
+          </View>
+        </View>
+      ) : null}
+
       {locating || loading ? (
-        <View style={styles.center}>
+        <View style={findStyles.center}>
           <ActivityIndicator color={colors.primary} />
-          <Text style={styles.muted}>{locating ? 'מאתרים את המיקום שלכם…' : 'טוענים עמדות…'}</Text>
+          <Text style={findStyles.muted}>{locating ? 'מאתרים את המיקום שלכם…' : 'טוענים עמדות…'}</Text>
         </View>
       ) : !coords ? (
         <View style={{ flex: 1 }}>
@@ -63,20 +117,40 @@ export default function FindScreen() {
             <PrimaryButton title="נסו שוב" icon={{ ios: 'location.fill', android: 'my_location', web: 'my_location' }} onPress={locate} />
           </View>
         </View>
+      ) : view === 'map' ? (
+        <View style={s.mapBox}>
+          <StationMap
+            me={coords}
+            stations={stations}
+            selectedId={selectedId}
+            onSelect={select}
+            routePath={routing ? route?.path ?? null : null}
+            bottomInset={SHEET_SPACE}
+          />
+          {selected ? null : (
+            <View pointerEvents="none" style={s.countPill}>
+              <Text style={s.countText}>{countText}</Text>
+            </View>
+          )}
+          {selected ? (
+            <View style={s.sheet} accessibilityLiveRegion="polite">
+              <View style={findStyles.sheetInner}>
+                {routing ? (
+                  <RouteCard station={selected} route={route} error={routeError} onCancel={() => setRouting(false)} />
+                ) : (
+                  <StationCard station={selected} onRoute={() => setRouting(true)} />
+                )}
+              </View>
+            </View>
+          ) : null}
+        </View>
       ) : (
         <SectionList
           sections={sections}
-          keyExtractor={(s) => String(s.id)}
-          contentContainerStyle={styles.list}
+          keyExtractor={(st) => String(st.id)}
+          contentContainerStyle={findStyles.list}
           stickySectionHeadersEnabled={false}
-          ListHeaderComponent={
-            <View style={{ gap: 12 }}>
-              {MAP_AVAILABLE ? <MapPreview me={coords} stations={stations} /> : null}
-              <Text style={styles.count}>
-                {stations.length === 1 ? 'נמצאה עמדה אחת' : `נמצאו ${stations.length} עמדות`} עד {MAX_RADIUS_KM} ק״מ ממך
-              </Text>
-            </View>
-          }
+          ListHeaderComponent={stations.length ? <Text style={findStyles.count}>נמצאו {countText}</Text> : undefined}
           renderSectionHeader={({ section }) => <BandHeader band={section.band} shown={section.data.length} total={section.total} />}
           ListEmptyComponent={
             <EmptyState
@@ -85,58 +159,71 @@ export default function FindScreen() {
               text={error ?? `אין עמדות עד ${MAX_RADIUS_KM} ק״מ ממך. הנתונים הציבוריים מכסים כרגע את באר שבע.`}
             />
           }
-          renderItem={({ item }) => (
-            <StationCard
-              station={item}
-              onRoute={MAP_AVAILABLE ? () => openMap({ id: String(item.id), route: '1' }) : undefined}
-            />
-          )}
+          renderItem={({ item }) => <StationCard station={item} onRoute={MAP_AVAILABLE ? () => routeTo(item.id) : undefined} />}
         />
       )}
     </SafeAreaView>
   );
 }
 
-// חלון מפה קטן ומטושטש. לחיצה פותחת את המפה במסך מלא.
-function MapPreview({ me, stations }: { me: Coords; stations: PublicStation[] }) {
+// כפתור במתג מפה/רשימה.
+function ToggleButton({ label, icon, active, onPress }: { label: string; icon: IconName; active: boolean; onPress: () => void }) {
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="פתיחת מפת העמדות במסך מלא"
-      onPress={() => openMap()}
-      style={({ pressed }) => [s.preview, pressed && { opacity: 0.9 }]}>
-      <View pointerEvents="none" style={s.previewMap} aria-hidden>
-        <StationMap me={me} stations={stations} selectedId={null} onSelect={() => {}} />
-      </View>
-      <View style={s.previewOverlay}>
-        <View style={s.previewPill}>
-          <Icon name={{ ios: 'map.fill', android: 'map', web: 'map' }} size={18} color="#fff" />
-          <Text style={s.previewText}>פתיחת המפה</Text>
-        </View>
-      </View>
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={[s.toggleBtn, active && s.toggleBtnActive]}>
+      <Icon name={icon} size={18} color={active ? colors.primaryDark : colors.muted} />
+      <Text style={[s.toggleText, active && { color: colors.primaryDark }]}>{label}</Text>
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  preview: { height: 170, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.field, ...shadow },
-  // טשטוש קל (באתר) כדי שיהיה ברור שזה חלון תצוגה ולא המפה עצמה.
-  previewMap: { flex: 1, ...Platform.select({ web: { filter: 'blur(2px)', transform: [{ scale: 1.06 }] }, default: {} }) },
-  previewOverlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(255,255,255,0.25)',
-    alignItems: 'center',
-    justifyContent: 'center',
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10 },
+  title: { flex: 1, fontSize: 26, fontWeight: '800', color: colors.text, letterSpacing: -0.6 },
+  toggleWrap: { paddingHorizontal: 16, paddingBottom: 12, alignItems: 'center' },
+  toggle: {
+    flexDirection: 'row',
+    width: '100%',
+    maxWidth: 640,
+    backgroundColor: colors.field,
+    borderRadius: radius.pill,
+    padding: 4,
+    gap: 4,
   },
-  previewPill: {
+  toggleBtn: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: colors.primaryDark,
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 40,
     borderRadius: radius.pill,
-    paddingHorizontal: 18,
-    minHeight: 44,
+  },
+  toggleBtnActive: { backgroundColor: colors.card, ...shadow },
+  toggleText: { fontSize: 15, fontWeight: '700', color: colors.muted },
+  mapBox: {
+    flex: 1,
+    marginHorizontal: 12,
+    marginBottom: 12,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    backgroundColor: colors.field,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  countPill: {
+    position: 'absolute',
+    top: 12,
+    alignSelf: 'center',
+    backgroundColor: colors.card,
+    borderRadius: radius.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
     ...shadow,
   },
-  previewText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  countText: { fontSize: 13, fontWeight: '700', color: colors.text },
+  sheet: { position: 'absolute', start: 10, end: 10, bottom: 10, alignItems: 'center' },
 });

@@ -17,13 +17,13 @@
 | `(auth)/sign-up.tsx` | הרשמה |
 | `(auth)/forgot-password.tsx` | בקשת קישור לאיפוס סיסמה |
 | `(driver)/_layout.tsx` | הטאבים של הנהג |
-| `(driver)/index.tsx` | חיפוש עמדות לפי מיקום ורדיוס |
-| `(driver)/bookings.tsx` | ההזמנות שלי (עדיין ריק) |
+| `(driver)/index.tsx` | המסך הראשי: מפת העמדות או רשימה (מתג), מסלול וניווט ב-Google Maps או ב-Waze |
 | `(driver)/profile.tsx` | הפרופיל שלי |
 | `(host)/_layout.tsx` | הטאבים של המארח |
 | `(host)/dashboard.tsx` | לוח בקרה למארח: כרגע רק כפתור הוספת עמדה |
 | `(host)/stations/index.tsx` | העמדות שלי (עדיין ריק) |
 | `(host)/stations/new.tsx` | הוספת עמדה: פרטים, מיקום, תמונות, בדיקה ופרסום |
+| `profile/bookings.tsx` | ההזמנות שלי, נכנסים מהפרופיל (עדיין ריק) |
 | `profile/edit.tsx` | עריכת פרופיל ותמונה |
 | `profile/new-password.tsx` | בחירת סיסמה חדשה |
 | `admin/_layout.tsx` | מכניס רק אדמין |

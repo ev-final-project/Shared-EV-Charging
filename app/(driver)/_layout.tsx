@@ -7,6 +7,7 @@ import { NotificationBell } from '@/components/NotificationBell';
 import { colors } from '@/components/ui';
 
 // הטאבים של האפליקציה. אין מעבר בין מצבים: האירוח הוא טאב (ראו hosting.tsx).
+// "ההזמנות שלי" אינו טאב: הוא שורה בפרופיל (profile/bookings.tsx).
 export default function DriverLayout() {
   // באייפון עם פס בית (ופינות מעוגלות) מוסיפים את הגובה שלו, כדי שהאייקונים לא ייחתכו.
   const { bottom } = useSafeAreaInsets();
@@ -41,15 +42,6 @@ export default function DriverLayout() {
           headerShown: false,
           tabBarIcon: ({ color, size }) => (
             <SymbolView name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} tintColor={color} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="bookings"
-        options={{
-          title: 'ההזמנות שלי',
-          tabBarIcon: ({ color, size }) => (
-            <SymbolView name={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }} tintColor={color} size={size} />
           ),
         }}
       />

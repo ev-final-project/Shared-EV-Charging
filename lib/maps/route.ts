@@ -31,7 +31,7 @@ export async function computeRoute(from: LatLng, to: LatLng, signal?: AbortSigna
       units: 'METRIC',
     }),
   });
-  if (!res.ok) throw new Error('לא הצלחנו לחשב מסלול. אפשר לנסוע עם Waze.');
+  if (!res.ok) throw new Error('לא הצלחנו לחשב מסלול. אפשר לנווט ב-Google Maps.');
 
   const data = (await res.json()) as {
     routes?: { distanceMeters?: number; duration?: string; polyline?: { encodedPolyline?: string } }[];
