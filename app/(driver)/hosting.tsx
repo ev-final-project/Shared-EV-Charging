@@ -1,8 +1,9 @@
 // טאב "אירוח": במקום מעבר בין מצב נהג למצב מארח. מציג את מה שמתאים למשתמש עכשיו:
-// אימות זהות, סטטוס הבקשה מול האדמין, בקשה להפוך למארח, או העמדות שלי (US-08, US-10, US-51, US-96 עד US-99).
+// אימות זהות, סטטוס הבקשה מול האדמין, בקשה להפוך למארח, או ההזמנות והתור בעמדות שלי (US-08, US-10, US-58, US-96 עד US-99).
 import { Href, router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { BookingList } from '@/components/bookings/BookingCard';
 import { EmptyState, Message, PrimaryButton, Skeleton, colors, radius, shadow } from '@/components/ui';
 import { useCached } from '@/lib/cache';
 import { HostingStatus, VerificationRequest, getHostingStatus } from '@/lib/verification/verification';
@@ -15,7 +16,6 @@ type HostingView = {
   text: string;
   reason?: string | null;
   action?: { title: string; href: Href };
-  secondary?: { title: string; href: Href };
 };
 
 const ICONS = {
@@ -70,10 +70,8 @@ function viewFor(s: HostingStatus): HostingView {
   }
   return {
     icon: ICONS.station,
-    title: 'אתם מארחים',
-    text: 'כאן מנהלים את העמדות שלכם. בהמשך יופיעו כאן גם בקשות הזמנה.',
-    action: { title: 'הוספת עמדה', href: '/stations/new' },
-    secondary: { title: 'העמדות שלי', href: '/stations' },
+    title: 'אין עדיין הזמנות',
+    text: 'כשנהג יזמין טעינה אצלכם, היא תאושר לבד ותופיע כאן. ודאו שהגדרתם שעות לעמדה.',
   };
 }
 
@@ -99,6 +97,22 @@ export default function HostingScreen() {
   }
 
   const v = viewFor(status);
+  // מארח מאושר: ההזמנות והתור, ומעליהם כניסה לעמדות.
+  if (status.identityVerified && status.isHost) {
+    return (
+      <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={s.content}>
+        <PrimaryButton title="העמדות שלי: שעות, הנחיות והוספה" variant="outline" onPress={() => router.push('/stations')} />
+        <BookingList
+          asHost
+          empty={
+            <View style={s.card}>
+              <EmptyState icon={v.icon} title={v.title} text={v.text} />
+            </View>
+          }
+        />
+      </ScrollView>
+    );
+  }
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={s.content}>
       <View style={s.card}>
@@ -110,7 +124,6 @@ export default function HostingScreen() {
           </View>
         ) : null}
         {v.action ? <PrimaryButton title={v.action.title} onPress={() => router.push(v.action!.href)} /> : null}
-        {v.secondary ? <PrimaryButton title={v.secondary.title} variant="outline" onPress={() => router.push(v.secondary!.href)} /> : null}
       </View>
       <Message text={error} />
     </ScrollView>

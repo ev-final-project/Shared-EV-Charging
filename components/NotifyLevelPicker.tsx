@@ -8,7 +8,7 @@ import { NotifyLevel } from '@/lib/notifications';
 
 const LEVELS: { value: NotifyLevel; title: string; text: string }[] = [
   { value: 'all', title: 'כל העדכונים', text: 'כל עדכון חדש קופץ בראש המסך.' },
-  { value: 'important', title: 'רק עדכונים חשובים', text: 'רק אישורים, דחיות ובקשות שמחכות לטיפול שלך.' },
+  { value: 'important', title: 'רק עדכונים חשובים', text: 'רק הזמנות, ביטולים, מקום שהתפנה והחלטות של האדמין.' },
   { value: 'off', title: 'כבוי', text: 'שום דבר לא קופץ. העדכונים עדיין מחכים לך בפעמון.' },
 ];
 
