@@ -4,7 +4,7 @@ import { Stack, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
 
-import { MapPicker, Point } from '@/components/MapPicker';
+import { MapPicker, PickedPlace } from '@/components/MapPicker';
 import { BackButton } from '@/components/nav';
 import { Chip, EmptyState, Field, FormScreen, Message, PrimaryButton, colors, radius, styles } from '@/components/ui';
 import { peek } from '@/lib/cache';
@@ -26,7 +26,7 @@ const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 type Photo = { uri: string; mimeType: string; uploaded?: boolean };
 
-const EMPTY = { name: '', description: '', area: '', address: '', power: '', price: '' };
+const EMPTY = { name: '', description: '', area: '', power: '', price: '' };
 
 // "7,5" ו-"7.5" תקינים; שדה ריק אינו מספר.
 const toNumber = (text: string) => (text.trim() ? Number(text.trim().replace(',', '.')) : NaN);
@@ -35,7 +35,8 @@ export default function NewStationScreen() {
   const [isHost, setIsHost] = useState<boolean | null>(() => peek<Profile>('profile')?.is_host ?? null);
   const [form, setForm] = useState(EMPTY);
   const [connector, setConnector] = useState<Connector>('type2');
-  const [point, setPoint] = useState<Point | null>(null);
+  // הכתובת מ-Google ומיקום העמדה.
+  const [place, setPlace] = useState<PickedPlace | null>(null);
   const [photos, setPhotos] = useState<Photo[]>([]);
   // אם השמירה נכשלה באמצע, ניסיון נוסף ממשיך באותה טיוטה ולא יוצר עמדה כפולה.
   const [stationId, setStationId] = useState<string | null>(null);
@@ -65,11 +66,10 @@ export default function NewStationScreen() {
   // אותם גבולות כמו במסד הנתונים.
   function validate(): string | null {
     if (details.name.length < 2) return 'הזינו שם לעמדה.';
+    if (!place) return 'בחרו את כתובת העמדה מהרשימה של Google Maps.';
     if (details.area.length < 2) return 'הזינו עיר או שכונה.';
-    if (form.address.trim().length < 2) return 'הזינו כתובת מלאה.';
     if (!(details.power_kw >= 0.1 && details.power_kw <= 400)) return 'הזינו הספק בין 0.1 ל-400 קילוואט.';
     if (!(details.price_per_hour >= 0 && details.price_per_hour <= 1000)) return 'הזינו מחיר בין 0 ל-1000 ש"ח לשעה.';
-    if (!point) return 'בחרו את מיקום העמדה על המפה.';
     return null;
   }
 
@@ -98,7 +98,7 @@ export default function NewStationScreen() {
   }
 
   async function publish() {
-    if (!point) return;
+    if (!place) return;
     setError(null);
     setSaving(true);
     try {
@@ -108,7 +108,7 @@ export default function NewStationScreen() {
         id = await createStation(details);
         setStationId(id);
       }
-      await saveLocation(id, { address: form.address.trim(), ...point });
+      await saveLocation(id, { address: place.address, ...place.point, place_id: place.placeId });
       for (const photo of photos.filter((p) => !p.uploaded)) {
         await addPhoto(id, photo.uri, photo.mimeType);
         setPhotos((all) => all.map((p) => (p.uri === photo.uri ? { ...p, uploaded: true } : p)));
@@ -117,7 +117,7 @@ export default function NewStationScreen() {
       // המסך נשאר טעון בטאבים, אז מנקים אותו לעמדה הבאה.
       setForm(EMPTY);
       setConnector('type2');
-      setPoint(null);
+      setPlace(null);
       setPhotos([]);
       setStationId(null);
       setStep('done');
@@ -173,7 +173,7 @@ export default function NewStationScreen() {
     const rows: [string, string][] = [
       ['שם', details.name],
       ['אזור (גלוי לכולם)', details.area],
-      ['כתובת (פרטית)', form.address.trim()],
+      ['כתובת (פרטית)', place?.address ?? ''],
       ['סוג שקע', CONNECTORS[connector]],
       ['הספק', `${details.power_kw} קילוואט`],
       ['מחיר לשעה', `${details.price_per_hour} ש"ח`],
@@ -204,9 +204,15 @@ export default function NewStationScreen() {
       <Steps current={1} />
       <Field label="שם העמדה" placeholder="למשל: עמדה בחניה פרטית" value={form.name} onChangeText={set('name')} maxLength={80} />
       <Field label="תיאור (לא חובה, גלוי לכולם)" placeholder="מה כדאי לדעת על העמדה, בלי כתובת" value={form.description} onChangeText={set('description')} maxLength={1000} multiline />
-      <Field label="עיר או שכונה (גלוי לכולם)" placeholder="למשל: רמות, באר שבע" value={form.area} onChangeText={set('area')} maxLength={80} />
-      <Field label="כתובת מלאה (לא מוצגת לנהגים)" placeholder="רחוב, מספר ועיר" value={form.address} onChangeText={set('address')} maxLength={200} />
-      <MapPicker value={point} onChange={setPoint} />
+      <MapPicker
+        value={place}
+        onChange={(picked) => {
+          setPlace(picked);
+          // העיר או השכונה מתמלאות מ-Google, ואפשר לשנות.
+          if (picked && picked.placeId !== place?.placeId) setForm((f) => ({ ...f, area: picked.area || f.area }));
+        }}
+      />
+      <Field label="עיר או שכונה (גלוי לכולם)" placeholder="מתמלא מהכתובת" value={form.area} onChangeText={set('area')} maxLength={80} />
 
       <View style={styles.field}>
         <Text style={styles.label}>סוג שקע</Text>

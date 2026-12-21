@@ -1,6 +1,6 @@
-// חיפוש כתובת בזמן ההקלדה, כדי להזיז אליה את המפה בטופס העמדה (US-46).
+// חיפוש כתובת בזמן ההקלדה בטופס העמדה (US-46).
 // השירות: Google Places API (New), ב-REST, כמו lib/maps/route.ts.
-// המיקום של Google משמש רק להזזת המפה. את הנקודה שנשמרת בעל העמדה מסמן בעצמו.
+// הכתובת חייבת להיבחר מההצעות של Google, והמיקום שלה הוא מיקום העמדה (הבעלים יכול רק לכוונן מעט).
 import { GOOGLE_MAPS_KEY } from '@/lib/maps/google';
 
 const PLACES = 'https://places.googleapis.com/v1';
@@ -42,12 +42,28 @@ export async function suggestAddresses(text: string, session: string, near?: Lat
   return suggestions.flatMap(({ placePrediction: p }) => (p ? [{ placeId: p.placeId, label: p.text.text }] : []));
 }
 
-export async function locateAddress(placeId: string, session: string): Promise<LatLng> {
-  const response = await fetch(`${PLACES}/places/${encodeURIComponent(placeId)}?sessionToken=${session}`, {
+// הכתובת שנבחרה מההצעות: המיקום שלה לפי Google, הכתובת המלאה, והעיר או השכונה (לשדה הגלוי לכולם).
+export type PlaceDetails = LatLng & { placeId: string; address: string; area: string };
+
+export async function locateAddress(placeId: string, session: string): Promise<PlaceDetails> {
+  const response = await fetch(`${PLACES}/places/${encodeURIComponent(placeId)}?sessionToken=${session}&languageCode=he`, {
     signal: AbortSignal.timeout(TIMEOUT_MS),
-    headers: { 'X-Goog-Api-Key': GOOGLE_MAPS_KEY, 'X-Goog-FieldMask': 'location' },
+    headers: { 'X-Goog-Api-Key': GOOGLE_MAPS_KEY, 'X-Goog-FieldMask': 'location,formattedAddress,addressComponents' },
   });
   if (!response.ok) throw new Error(`Places ${response.status}`);
-  const { location } = (await response.json()) as { location: { latitude: number; longitude: number } };
-  return { lat: location.latitude, lng: location.longitude };
+  const place = (await response.json()) as {
+    location: { latitude: number; longitude: number };
+    formattedAddress?: string;
+    addressComponents?: { longText: string; types: string[] }[];
+  };
+  const part = (type: string) => place.addressComponents?.find((c) => c.types.includes(type))?.longText;
+  const city = part('locality') ?? part('administrative_area_level_2') ?? '';
+  const hood = part('neighborhood') ?? part('sublocality');
+  return {
+    placeId,
+    lat: place.location.latitude,
+    lng: place.location.longitude,
+    address: (place.formattedAddress ?? '').replace(/, ישראל$/, ''),
+    area: hood && city ? `${hood}, ${city}` : city,
+  };
 }

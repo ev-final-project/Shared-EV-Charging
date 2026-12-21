@@ -1,8 +1,10 @@
-// המיקום שלי והעמדות הקרובות, משותף למסך החיפוש ולמסך המפה.
-// התוצאה האחרונה נשמרת בזיכרון, כך שמעבר בין המסכים לא מאתר ולא טוען מחדש.
+// המיקום שלי והעמדות הקרובות: הציבוריות (משרד התחבורה) והפרטיות (מארחים).
+// התוצאה האחרונה נשמרת בזיכרון, כך שחזרה למסך לא מאתרת ולא טוענת מחדש.
+// הפרטיות משתנות כל הזמן (פתוחה, תפוסה), ולכן refreshPrivate מרענן רק אותן.
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useState } from 'react';
 
+import { PrivateStation, nearbyPrivateStations } from '@/lib/charging/requests';
 import { PublicStation, nearbyPublicStations } from '@/lib/publicStations';
 
 export type Coords = { lat: number; lng: number };
@@ -10,11 +12,15 @@ export type Coords = { lat: number; lng: number };
 // עד כמה רחוק מחפשים עמדות.
 export const MAX_RADIUS_KM = 30;
 
-let cache: { coords: Coords; stations: PublicStation[] } | null = null;
+let cache: { coords: Coords; stations: PublicStation[]; privateStations: PrivateStation[] } | null = null;
+
+// עמדות פרטיות: אם הטעינה נכשלה, ממשיכים עם הציבוריות בלבד.
+const loadPrivate = (c: Coords) => nearbyPrivateStations(c.lat, c.lng, MAX_RADIUS_KM).catch(() => [] as PrivateStation[]);
 
 export function useNearbyStations() {
   const [coords, setCoords] = useState<Coords | null>(cache?.coords ?? null);
   const [stations, setStations] = useState<PublicStation[]>(cache?.stations ?? []);
+  const [privateStations, setPrivateStations] = useState<PrivateStation[]>(cache?.privateStations ?? []);
   const [locating, setLocating] = useState(!cache);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,14 +47,22 @@ export function useNearbyStations() {
   useEffect(() => {
     if (!coords || cache?.coords === coords) return;
     setLoading(true);
-    nearbyPublicStations(coords.lat, coords.lng, MAX_RADIUS_KM)
-      .then((list) => {
-        cache = { coords, stations: list };
+    Promise.all([nearbyPublicStations(coords.lat, coords.lng, MAX_RADIUS_KM), loadPrivate(coords)])
+      .then(([list, privateList]) => {
+        cache = { coords, stations: list, privateStations: privateList };
         setStations(list);
+        setPrivateStations(privateList);
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [coords]);
 
-  return { coords, stations, locating, loading, error, locate };
+  const refreshPrivate = useCallback(async () => {
+    if (!coords) return;
+    const list = await loadPrivate(coords);
+    if (cache) cache = { ...cache, privateStations: list };
+    setPrivateStations(list);
+  }, [coords]);
+
+  return { coords, stations, privateStations, locating, loading, error, locate, refreshPrivate };
 }

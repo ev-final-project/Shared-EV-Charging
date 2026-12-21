@@ -1,15 +1,21 @@
 // המסך הראשי: מפת העמדות או רשימת העמדות (אחת מהן, מחליפים למעלה).
 // המפה לא תופסת את כל המסך: היא בתוך המסך, בין הכותרת לסרגל הטאבים.
-// במפה: בוחרים עמדה, רואים מסלול עם הזרם, ויוצאים לדרך ב-Google Maps.
-// ברשימה: העמדות הקרובות לפי טווחי מרחק; "ניווט לעמדה" עובר למפה ומציג את המסלול.
+// עמדות ציבוריות (ברק): מסלול עם הזרם, ויציאה לדרך ב-Google Maps או ב-Waze.
+// עמדות פרטיות של מארחים (בית): "בקשה לטעון", תור, ואישור הבעלים (US-103 עד US-109).
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NotificationBell } from '@/components/NotificationBell';
-import { StationMap } from '@/components/StationMap';
+import { MapMarker, StationMap } from '@/components/StationMap';
+import { MapOrList, ViewToggle, mapBoxStyle } from '@/components/ViewToggle';
+import { ActiveRequestBanner } from '@/components/charging/ActiveRequestBanner';
+import { PrivateStationCard } from '@/components/charging/PrivateStationCard';
+import { RequestChargeDialog } from '@/components/charging/RequestChargeDialog';
 import { BandHeader, RouteCard, StationCard, findStyles } from '@/components/stations/StationCards';
-import { EmptyState, Icon, IconName, PrimaryButton, colors, radius, shadow } from '@/components/ui';
+import { EmptyState, Icon, PrimaryButton, colors } from '@/components/ui';
+import { PrivateStation, canRequest } from '@/lib/charging/requests';
 import { DISTANCE_BANDS, distanceBand } from '@/lib/distance';
 import { Route, computeRoute } from '@/lib/maps/route';
 import { PublicStation } from '@/lib/publicStations';
@@ -24,56 +30,102 @@ const MAP_AVAILABLE = Platform.OS === 'web';
 // מקום למסלול מעל הכרטיס שבתחתית המפה.
 const SHEET_SPACE = 230;
 
-type View_ = 'map' | 'list';
+type Item = { kind: 'public'; key: string; station: PublicStation } | { kind: 'private'; key: string; station: PrivateStation };
 
-// מחלק לטווחים (העמדות כבר ממוינות מהקרובה), ושומר עד PER_BAND בכל טווח.
-function groupByBand(stations: PublicStation[]) {
+const publicKey = (id: number) => `pub:${id}`;
+const privateKey = (id: string) => `prv:${id}`;
+
+// מחלק לטווחים (מהקרובה), ושומר עד PER_BAND בכל טווח. עמדות פרטיות קודמות בתוך כל טווח.
+function groupByBand(items: Item[]) {
   return DISTANCE_BANDS.map((band) => {
-    const all = stations.filter((s) => distanceBand(s.distance_km) === band);
+    const all = items.filter((i) => distanceBand(i.station.distance_km) === band);
     return { band, total: all.length, data: all.slice(0, PER_BAND) };
   }).filter((section) => section.total > 0);
 }
 
 export default function FindScreen() {
-  const { coords, stations, locating, loading, error, locate } = useNearbyStations();
-  const sections = useMemo(() => groupByBand(stations), [stations]);
-  const [view, setView] = useState<View_>(MAP_AVAILABLE ? 'map' : 'list');
+  const { coords, stations, privateStations, locating, loading, error, locate, refreshPrivate } = useNearbyStations();
+  const [view, setView] = useState<MapOrList>(MAP_AVAILABLE ? 'map' : 'list');
 
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const selected = stations.find((s) => s.id === selectedId) ?? null;
-  // routing = ביקשו מסלול לעמדה שנבחרה.
+  // עמדות פרטיות משתנות (נפתחת, מתפנה): מרעננים בכל כניסה למסך.
+  useFocusEffect(
+    useCallback(() => {
+      refreshPrivate();
+    }, [refreshPrivate]),
+  );
+
+  const items = useMemo<Item[]>(
+    () =>
+      [
+        ...privateStations.map((st) => ({ kind: 'private' as const, key: privateKey(st.id), station: st })),
+        ...stations.map((st) => ({ kind: 'public' as const, key: publicKey(st.id), station: st })),
+      ].sort((a, b) => a.station.distance_km - b.station.distance_km),
+    [stations, privateStations],
+  );
+  const sections = useMemo(() => groupByBand(items), [items]);
+
+  const markers = useMemo<MapMarker[]>(
+    () =>
+      items.map((i) => ({
+        key: i.key,
+        lat: i.station.lat,
+        lng: i.station.lng,
+        kind: i.kind,
+        color: distanceBand(i.station.distance_km).color,
+        locked: i.kind === 'private' && !canRequest(i.station),
+        label: `${i.station.name}, ${i.station.distance_km.toFixed(1)} ק״מ`,
+      })),
+    [items],
+  );
+
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const selected = items.find((i) => i.key === selectedKey) ?? null;
+  // routing = ביקשו מסלול לעמדה הציבורית שנבחרה.
   const [routing, setRouting] = useState(false);
   const [route, setRoute] = useState<Route | null>(null);
   const [routeError, setRouteError] = useState<string | null>(null);
+  // העמדה הפרטית שמבקשים בה עכשיו (חלון הבקשה).
+  const [requesting, setRequesting] = useState<PrivateStation | null>(null);
 
   // בחירה של עמדה אחרת (או ביטול) סוגרת את המסלול.
-  const select = useCallback((id: number | null) => {
-    setSelectedId(id);
+  const select = useCallback((key: string | null) => {
+    setSelectedKey(key);
     setRouting(false);
   }, []);
 
   // מהרשימה: עוברים למפה ומציגים מסלול לעמדה.
   const routeTo = useCallback((id: number) => {
-    setSelectedId(id);
+    setSelectedKey(publicKey(id));
     setRouting(true);
     setView('map');
   }, []);
 
+  const routeTarget = selected?.kind === 'public' ? selected.station : null;
   useEffect(() => {
     setRoute(null);
     setRouteError(null);
-    if (!routing || !selected || !coords) return;
+    if (!routing || !routeTarget || !coords) return;
     const ctrl = new AbortController();
-    computeRoute(coords, { lat: selected.lat, lng: selected.lng }, ctrl.signal)
+    computeRoute(coords, { lat: routeTarget.lat, lng: routeTarget.lng }, ctrl.signal)
       .then(setRoute)
       .catch((e) => {
         if (!ctrl.signal.aborted) setRouteError((e as Error).message);
       });
     return () => ctrl.abort();
-    // selected משתנה רק כשמחליפים עמדה, ואז routing כבר false.
-  }, [routing, selectedId, coords, selected !== null]);
+    // routeTarget משתנה רק כשמחליפים עמדה, ואז routing כבר false.
+  }, [routing, selectedKey, coords, routeTarget !== null]);
 
-  const countText = `${stations.length === 1 ? 'עמדה אחת' : `${stations.length} עמדות`} עד ${MAX_RADIUS_KM} ק״מ ממך`;
+  const count = items.length;
+  const countText = `${count === 1 ? 'עמדה אחת' : `${count} עמדות`} עד ${MAX_RADIUS_KM} ק״מ ממך`;
+
+  const renderCard = (item: Item, onMap: boolean) =>
+    item.kind === 'private' ? (
+      <PrivateStationCard station={item.station} onRequest={() => setRequesting(item.station)} />
+    ) : onMap ? (
+      <StationCard station={item.station} onRoute={() => setRouting(true)} />
+    ) : (
+      <StationCard station={item.station} onRoute={MAP_AVAILABLE ? () => routeTo(item.station.id) : undefined} />
+    );
 
   return (
     <SafeAreaView style={findStyles.screen} edges={['top']}>
@@ -87,19 +139,8 @@ export default function FindScreen() {
         <NotificationBell />
       </View>
 
-      {MAP_AVAILABLE ? (
-        <View style={s.toggleWrap}>
-          <View style={s.toggle} accessibilityRole="tablist">
-            <ToggleButton label="מפה" icon={{ ios: 'map.fill', android: 'map', web: 'map' }} active={view === 'map'} onPress={() => setView('map')} />
-            <ToggleButton
-              label="רשימה"
-              icon={{ ios: 'list.bullet', android: 'list', web: 'list' }}
-              active={view === 'list'}
-              onPress={() => setView('list')}
-            />
-          </View>
-        </View>
-      ) : null}
+      {MAP_AVAILABLE ? <ViewToggle value={view} onChange={setView} /> : null}
+      <ActiveRequestBanner onChange={refreshPrivate} />
 
       {locating || loading ? (
         <View style={findStyles.center}>
@@ -118,27 +159,27 @@ export default function FindScreen() {
           </View>
         </View>
       ) : view === 'map' ? (
-        <View style={s.mapBox}>
+        <View style={mapBoxStyle.box}>
           <StationMap
             me={coords}
-            stations={stations}
-            selectedId={selectedId}
+            markers={markers}
+            selectedKey={selectedKey}
             onSelect={select}
             routePath={routing ? route?.path ?? null : null}
             bottomInset={SHEET_SPACE}
           />
           {selected ? null : (
-            <View pointerEvents="none" style={s.countPill}>
-              <Text style={s.countText}>{countText}</Text>
+            <View pointerEvents="none" style={mapBoxStyle.pill}>
+              <Text style={mapBoxStyle.pillText}>{countText}</Text>
             </View>
           )}
           {selected ? (
-            <View style={s.sheet} accessibilityLiveRegion="polite">
+            <View style={mapBoxStyle.sheet} accessibilityLiveRegion="polite">
               <View style={findStyles.sheetInner}>
-                {routing ? (
-                  <RouteCard station={selected} route={route} error={routeError} onCancel={() => setRouting(false)} />
+                {routing && routeTarget ? (
+                  <RouteCard station={routeTarget} route={route} error={routeError} onCancel={() => setRouting(false)} />
                 ) : (
-                  <StationCard station={selected} onRoute={() => setRouting(true)} />
+                  renderCard(selected, true)
                 )}
               </View>
             </View>
@@ -147,10 +188,10 @@ export default function FindScreen() {
       ) : (
         <SectionList
           sections={sections}
-          keyExtractor={(st) => String(st.id)}
+          keyExtractor={(i) => i.key}
           contentContainerStyle={findStyles.list}
           stickySectionHeadersEnabled={false}
-          ListHeaderComponent={stations.length ? <Text style={findStyles.count}>נמצאו {countText}</Text> : undefined}
+          ListHeaderComponent={count ? <Text style={findStyles.count}>נמצאו {countText}</Text> : undefined}
           renderSectionHeader={({ section }) => <BandHeader band={section.band} shown={section.data.length} total={section.total} />}
           ListEmptyComponent={
             <EmptyState
@@ -159,71 +200,16 @@ export default function FindScreen() {
               text={error ?? `אין עמדות עד ${MAX_RADIUS_KM} ק״מ ממך. הנתונים הציבוריים מכסים כרגע את באר שבע.`}
             />
           }
-          renderItem={({ item }) => <StationCard station={item} onRoute={MAP_AVAILABLE ? () => routeTo(item.id) : undefined} />}
+          renderItem={({ item }) => renderCard(item, false)}
         />
       )}
-    </SafeAreaView>
-  );
-}
 
-// כפתור במתג מפה/רשימה.
-function ToggleButton({ label, icon, active, onPress }: { label: string; icon: IconName; active: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="tab"
-      accessibilityState={{ selected: active }}
-      onPress={onPress}
-      style={[s.toggleBtn, active && s.toggleBtnActive]}>
-      <Icon name={icon} size={18} color={active ? colors.primaryDark : colors.muted} />
-      <Text style={[s.toggleText, active && { color: colors.primaryDark }]}>{label}</Text>
-    </Pressable>
+      <RequestChargeDialog station={requesting} me={coords} onClose={() => setRequesting(null)} onSent={refreshPrivate} />
+    </SafeAreaView>
   );
 }
 
 const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10 },
   title: { flex: 1, fontSize: 26, fontWeight: '800', color: colors.text, letterSpacing: -0.6 },
-  toggleWrap: { paddingHorizontal: 16, paddingBottom: 12, alignItems: 'center' },
-  toggle: {
-    flexDirection: 'row',
-    width: '100%',
-    maxWidth: 640,
-    backgroundColor: colors.field,
-    borderRadius: radius.pill,
-    padding: 4,
-    gap: 4,
-  },
-  toggleBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: 40,
-    borderRadius: radius.pill,
-  },
-  toggleBtnActive: { backgroundColor: colors.card, ...shadow },
-  toggleText: { fontSize: 15, fontWeight: '700', color: colors.muted },
-  mapBox: {
-    flex: 1,
-    marginHorizontal: 12,
-    marginBottom: 12,
-    borderRadius: radius.lg,
-    overflow: 'hidden',
-    backgroundColor: colors.field,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  countPill: {
-    position: 'absolute',
-    top: 12,
-    alignSelf: 'center',
-    backgroundColor: colors.card,
-    borderRadius: radius.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    ...shadow,
-  },
-  countText: { fontSize: 13, fontWeight: '700', color: colors.text },
-  sheet: { position: 'absolute', start: 10, end: 10, bottom: 10, alignItems: 'center' },
 });

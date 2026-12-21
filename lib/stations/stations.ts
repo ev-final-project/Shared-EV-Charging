@@ -23,7 +23,8 @@ export type StationDetails = {
   price_per_hour: number;
 };
 
-export type StationLocation = { address: string; lat: number; lng: number };
+// place_id: הכתובת נבחרה מההצעות של Google (חובה בעמדה חדשה).
+export type StationLocation = { address: string; lat: number; lng: number; place_id: string };
 
 // עמדה חדשה נשמרת תמיד כטיוטה.
 export async function createStation(details: StationDetails): Promise<string> {

@@ -1,9 +1,9 @@
 // מפת העמדות בטלפון: עוד לא קיימת (צריך ספריית מפה ל-native). המסך מציג במקומה את הרשימה.
 import { EmptyState } from '@/components/ui';
 
-import type { StationMapProps } from './StationMap.web';
+import type { MapMarker, StationMapProps } from './StationMap.web';
 
-export type { StationMapProps };
+export type { MapMarker, StationMapProps };
 
 export function StationMap(_props: StationMapProps) {
   return (

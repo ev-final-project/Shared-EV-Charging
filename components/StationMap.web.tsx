@@ -1,5 +1,5 @@
 /// <reference types="google.maps" />
-// מפת העמדות של הנהג (Google Maps, באתר): המיקום שלי, וסמן לכל עמדה בצבע לפי מרחק (US-22, US-113).
+// מפת העמדות (Google Maps, באתר): המיקום שלי, וסמן לכל עמדה (US-22, US-113). משמשת את הנהג ואת "העמדות שלי".
 // המפה "שלנו": רק הכבישים והשטח בצבעים רכים, בלי עסקים, תחבורה ציבורית, אייקונים וכפתורים של Google.
 // לכן אין Map ID (עיצוב JSON לא עובד איתו), והסמנים הם HTML משלנו (HtmlMarker) ולא AdvancedMarker.
 // לחיצה על סמן בוחרת עמדה; לחיצה על המפה מבטלת את הבחירה.
@@ -10,20 +10,31 @@ import { createPortal } from 'react-dom';
 import { View } from 'react-native';
 
 import { EmptyState, Icon } from '@/components/ui';
-import { distanceBand } from '@/lib/distance';
 import { GOOGLE_MAPS_KEY, hasGoogleMaps } from '@/lib/maps/google';
 import { LatLng } from '@/lib/maps/route';
-import { PublicStation } from '@/lib/publicStations';
+
+// סמן על המפה. public: עמדה ציבורית (ברק). private: עמדה פרטית של מארח (בית). locked: סגורה או תפוסה (אפור).
+export type MapMarker = {
+  key: string;
+  lat: number;
+  lng: number;
+  color: string;
+  kind: 'public' | 'private';
+  locked?: boolean;
+  label: string;
+};
 
 export type StationMapProps = {
-  me: { lat: number; lng: number };
-  stations: PublicStation[];
-  selectedId: number | null;
-  onSelect: (id: number | null) => void;
+  me?: { lat: number; lng: number } | null;
+  markers: MapMarker[];
+  selectedKey: string | null;
+  onSelect: (key: string | null) => void;
   // המסלול לעמדה שנבחרה, אם ביקשו ניווט.
   routePath?: LatLng[] | null;
   // כמה פיקסלים בתחתית המפה מוסתרים מתחת לכרטיס, כדי שהמסלול לא ייפול מתחתיו.
   bottomInset?: number;
+  // בלי "me": המפה מתמקדת בכל הסמנים.
+  fitMarkers?: boolean;
 };
 
 // העיצוב: מפה שקטה, רק גוף המפה. אין עסקים, אין תחנות, אין אייקונים; שמות רחובות חלשים לצורך התמצאות.
@@ -46,7 +57,9 @@ const QUIET_STYLE: google.maps.MapTypeStyle[] = [
   { elementType: 'labels.text.fill', stylers: [{ color: '#667085' }] },
 ];
 
-export function StationMap({ me, stations, selectedId, onSelect, routePath, bottomInset = 0 }: StationMapProps) {
+const LOCKED_COLOR = '#98A2B3';
+
+export function StationMap({ me, markers, selectedKey, onSelect, routePath, bottomInset = 0, fitMarkers }: StationMapProps) {
   if (!hasGoogleMaps) {
     return (
       <EmptyState
@@ -57,46 +70,53 @@ export function StationMap({ me, stations, selectedId, onSelect, routePath, bott
     );
   }
 
-  const selected = stations.find((s) => s.id === selectedId) ?? null;
+  const selected = markers.find((m) => m.key === selectedKey) ?? null;
+  const center = me ?? markers[0] ?? BEER_SHEVA;
   return (
     <APIProvider apiKey={GOOGLE_MAPS_KEY} language="he" region="IL">
       <Map
         style={{ width: '100%', height: '100%' }}
         styles={QUIET_STYLE}
-        defaultCenter={me}
+        defaultCenter={{ lat: center.lat, lng: center.lng }}
         defaultZoom={13}
         gestureHandling="greedy"
         disableDefaultUI
         keyboardShortcuts={false}
         clickableIcons={false}
         onClick={() => onSelect(null)}>
-        <HtmlMarker position={me} zIndex={1000} anchor="center">
-          <View style={dot} accessibilityLabel="המיקום שלך" />
-        </HtmlMarker>
-        {(routePath ? stations.filter((s) => s.id === selectedId) : stations).map((s) => (
-          <HtmlMarker key={s.id} position={{ lat: s.lat, lng: s.lng }} zIndex={s.id === selectedId ? 999 : 1} onClick={() => onSelect(s.id)}>
-            <StationPin color={distanceBand(s.distance_km).color} selected={s.id === selectedId} label={`${s.name}, ${s.distance_km.toFixed(1)} ק״מ`} />
+        {me ? (
+          <HtmlMarker position={me} zIndex={1000} anchor="center">
+            <View style={dot} accessibilityLabel="המיקום שלך" />
+          </HtmlMarker>
+        ) : null}
+        {(routePath ? markers.filter((m) => m.key === selectedKey) : markers).map((m) => (
+          <HtmlMarker key={m.key} position={{ lat: m.lat, lng: m.lng }} zIndex={m.key === selectedKey ? 999 : m.kind === 'private' ? 2 : 1} onClick={() => onSelect(m.key)}>
+            <StationPin color={m.locked ? LOCKED_COLOR : m.color} kind={m.kind} selected={m.key === selectedKey} label={m.label} />
           </HtmlMarker>
         ))}
         {routePath ? <RouteLayer path={routePath} bottomInset={bottomInset} /> : <FollowSelection target={selected} />}
+        {fitMarkers ? <FitMarkers markers={markers} /> : null}
       </Map>
     </APIProvider>
   );
 }
 
-// הסמן של עמדה: עיגול בצבע טווח המרחק עם ברק, וחוד קטן שמצביע על המקום.
-function StationPin({ color, selected, label }: { color: string; selected: boolean; label: string }) {
+const BEER_SHEVA = { lat: 31.252, lng: 34.791 };
+
+// הסמן של עמדה: עיגול בצבע (טווח מרחק, או אפור כשנעולה) עם ברק או בית, וחוד קטן שמצביע על המקום.
+function StationPin({ color, kind, selected, label }: { color: string; kind: 'public' | 'private'; selected: boolean; label: string }) {
   const size = selected ? 40 : 32;
+  const icon =
+    kind === 'private'
+      ? ({ ios: 'house.fill', android: 'home', web: 'home' } as const)
+      : ({ ios: 'bolt.fill', android: 'bolt', web: 'bolt' } as const);
   return (
-    <View
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={{ alignItems: 'center', cursor: 'pointer' }}>
+    <View accessibilityRole="button" accessibilityLabel={label} style={{ alignItems: 'center', cursor: 'pointer' }}>
       <View
         style={{
           width: size,
           height: size,
-          borderRadius: size / 2,
+          borderRadius: kind === 'private' ? 10 : size / 2,
           backgroundColor: color,
           borderWidth: 3,
           borderColor: '#fff',
@@ -104,7 +124,7 @@ function StationPin({ color, selected, label }: { color: string; selected: boole
           justifyContent: 'center',
           boxShadow: selected ? '0 4px 14px rgba(16,24,40,0.35)' : '0 2px 6px rgba(16,24,40,0.25)',
         }}>
-        <Icon name={{ ios: 'bolt.fill', android: 'bolt', web: 'bolt' }} size={selected ? 20 : 16} color="#fff" />
+        <Icon name={icon} size={selected ? 20 : 16} color="#fff" />
       </View>
       <View
         style={{
@@ -121,6 +141,25 @@ function StationPin({ color, selected, label }: { color: string; selected: boole
       />
     </View>
   );
+}
+
+// מתמקד פעם אחת בכל הסמנים (למשל "העמדות שלי").
+function FitMarkers({ markers }: { markers: MapMarker[] }) {
+  const map = useMap();
+  const done = useRef(false);
+  useEffect(() => {
+    if (!map || done.current || !markers.length) return;
+    done.current = true;
+    if (markers.length === 1) {
+      map.setCenter({ lat: markers[0].lat, lng: markers[0].lng });
+      map.setZoom(15);
+      return;
+    }
+    const bounds = new google.maps.LatLngBounds();
+    markers.forEach((m) => bounds.extend({ lat: m.lat, lng: m.lng }));
+    map.fitBounds(bounds, 60);
+  }, [map, markers]);
+  return null;
 }
 
 // סמן HTML משלנו על המפה (OverlayView), כדי שלא נצטרך Map ID.
@@ -192,7 +231,7 @@ function HtmlMarker({
 }
 
 // מזיז את המפה אל העמדה שנבחרה.
-function FollowSelection({ target }: { target: PublicStation | null }) {
+function FollowSelection({ target }: { target: MapMarker | null }) {
   const map = useMap();
   useEffect(() => {
     if (map && target) map.panTo({ lat: target.lat, lng: target.lng });
