@@ -7,7 +7,7 @@ import { NotificationsProvider } from '@/components/NotificationsProvider';
 import { clearCache } from '@/lib/cache';
 import { supabase } from '@/lib/supabase';
 
-export { ErrorBoundary } from 'expo-router';
+export { AppErrorBoundary as ErrorBoundary } from '@/components/AppErrorBoundary';
 
 // Hebrew UI: right-to-left on native (web: set on <html> below and in +html.tsx). Native applies it after an app restart.
 I18nManager.allowRTL(true);
