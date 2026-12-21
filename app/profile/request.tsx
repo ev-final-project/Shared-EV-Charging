@@ -5,7 +5,7 @@
 import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Dialog, dialogStyles } from '@/components/Dialog';
 import { FormAnswersView } from '@/components/charging/FormAnswersView';
@@ -26,7 +26,7 @@ import {
   subscribeToRequests,
   timeText,
 } from '@/lib/charging/requests';
-import { wazeNavigationUrl } from '@/lib/maps/google';
+import { openNavigation } from '@/lib/maps/navigate';
 import { computeRoute, formatDuration } from '@/lib/maps/route';
 
 type Place = { address: string; lat: number; lng: number };
@@ -81,15 +81,15 @@ export default function RequestScreen() {
     if (!request || !place) return;
     setAskLeave(false);
     await act(async () => {
-      let eta = request.eta_minutes;
-      try {
+      // לכל היותר 3 שניות לזמן הגעה עדכני, כדי ש-Waze ייפתח מיד אחרי הלחיצה.
+      const fresh = (async () => {
         const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-        eta = (await computeRoute({ lat: pos.coords.latitude, lng: pos.coords.longitude }, place)).minutes;
-      } catch {
-        // בלי מיקום או מסלול: זמן ההגעה מהבקשה.
-      }
+        return (await computeRoute({ lat: pos.coords.latitude, lng: pos.coords.longitude }, place)).minutes;
+      })().catch(() => null);
+      const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000));
+      const eta = (await Promise.race([fresh, timeout])) ?? request.eta_minutes;
       await startTrip(request.id, eta);
-      Linking.openURL(wazeNavigationUrl(place.lat, place.lng));
+      openNavigation('waze', place.lat, place.lng);
     });
   }
 

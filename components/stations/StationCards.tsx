@@ -1,14 +1,14 @@
 // כרטיסי העמדות של מסך החיפוש (מפה ורשימה): עמדה, מסלול, ניווט ב-Google Maps או ב-Waze, וכותרת טווח מרחק.
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon, colors, radius, shadow } from '@/components/ui';
 import { Band, distanceBand } from '@/lib/distance';
-import { googleMapsNavigationUrl, wazeNavigationUrl } from '@/lib/maps/google';
+import { openNavigation } from '@/lib/maps/navigate';
 import { Route, formatDuration } from '@/lib/maps/route';
 import { PublicStation } from '@/lib/publicStations';
 
 // US-115: הניווט עצמו ב-Google Maps.
-const navigate = (s: PublicStation) => Linking.openURL(googleMapsNavigationUrl(s.lat, s.lng));
+const navigate = (s: PublicStation) => openNavigation('google', s.lat, s.lng);
 
 // onRoute: הכפתור הראשי מציג את המסלול עם הזרם על המפה שלנו. בלי מפה (בטלפון), ישר ל-Google Maps.
 export function StationCard({ station: s, onRoute }: { station: PublicStation; onRoute?: () => void }) {
@@ -56,7 +56,7 @@ export function WazeButton({ lat, lng, name, onPress }: { lat: number; lng: numb
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={`ניווט ב-Waze אל ${name}`}
-      onPress={onPress ?? (() => Linking.openURL(wazeNavigationUrl(lat, lng)))}
+      onPress={onPress ?? (() => openNavigation('waze', lat, lng))}
       style={({ pressed }) => [findStyles.waze, { flex: 1 }, pressed && { opacity: 0.8 }]}>
       <Icon name={{ ios: 'car.fill', android: 'directions_car', web: 'directions_car' }} size={18} color={WAZE_TEXT} />
       <Text style={findStyles.wazeText}>הכי מהיר עם Waze</Text>
