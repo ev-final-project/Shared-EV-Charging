@@ -30,7 +30,7 @@ git checkout main && git pull && git checkout -b stage-2/a-add-station
 
 ## Pull requests
 
-- For a bigger change, open a PR into `main` when your part works. Vercel posts a preview link on the PR: test there.
+- For a bigger change, open a PR into `main` when your part works. There are no preview links: test locally with `npm start`.
 - Merge your own PR when it works. A review by the other person is welcome, not required. Keep PRs small; split a stage into several PRs if needed.
 - PR title = what it does; description lists the user stories it covers (`US-44, US-45`).
 
