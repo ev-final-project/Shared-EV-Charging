@@ -4,7 +4,11 @@
   <head>
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <!-- App, not a web page: no pinch zoom or zoom on focus; viewport-fit=cover so the home-indicator inset is known. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <!-- Always light: otherwise iOS dark mode paints black bars above and below the app. -->
+    <meta name="color-scheme" content="light" />
+    <meta name="format-detection" content="telephone=no" />
     <title>%WEB_TITLE%</title>
 
     <!-- Home screen app (PWA) -->
@@ -21,25 +25,41 @@
       html,
       body {
         height: 100%;
+        margin: 0;
+        background-color: #f7f8fa;
+        overscroll-behavior: none; /* no rubber-band bounce that shows empty space above/below */
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
       }
       body {
+        position: fixed; /* the app never scrolls as a page; only its own lists scroll */
+        inset: 0;
         overflow: hidden;
-        background-color: #fff;
-      }
-      @media (prefers-color-scheme: dark) {
-        body {
-          background-color: #000;
-        }
+        touch-action: manipulation; /* no double-tap zoom */
+        -webkit-tap-highlight-color: transparent;
+        -webkit-touch-callout: none;
       }
       #root {
         display: flex;
         height: 100%;
         flex: 1;
       }
+      /* iOS zooms into fields with text under 16px */
+      input,
+      textarea,
+      select {
+        font-size: max(16px, 1em);
+      }
     </style>
   </head>
 
   <body>
+    <script>
+      // iOS Safari ignores user-scalable=no in the browser; block pinch zoom there too.
+      ['gesturestart', 'gesturechange'].forEach(function (e) {
+        document.addEventListener(e, function (ev) { ev.preventDefault(); }, { passive: false });
+      });
+    </script>
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
   </body>
