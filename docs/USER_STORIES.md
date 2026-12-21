@@ -163,3 +163,5 @@ IDs are permanent: add new stories at the end with the next free number. Stage p
 - US-130 Opt-in: a notification when a private station within 5 km of me opens or frees up (at most one per station per hour).
 - US-131 The home screen opens on the stations map inside the screen, with a map | list toggle; My bookings moved to a row in the profile.
 - US-132 Chat between driver and owner per request, from approval until charging ends: one-tap quick replies for each side and a short free-text line. Active chats are listed in the Hosting tab; every message notifies the other side.
+- US-133 Driver: after the trip is planned, a reminder to press "I arrived" once the arrival time passes (time-based until there is a native app).
+- US-134 Charging history for both sides. The driver (Profile -> My bookings) and the owner (Hosting -> history) open any past charge to see: station, date, requested and actual charging time, estimated cost, arrival window, a timeline of every step, the chat, and, if the driver actually set out, the exact address, the other side's name and phone, and the owner's form.

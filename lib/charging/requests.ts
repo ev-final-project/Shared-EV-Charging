@@ -85,13 +85,6 @@ export async function requestCharge(stationId: string, minutes: number, etaMinut
   return data as string;
 }
 
-// הבקשות שלי, מהחדשה (גם קודמות).
-export async function myRequests(): Promise<ChargeRequest[]> {
-  const { data, error } = await supabase.from('charge_requests').select(REQUEST_COLUMNS).order('created_at', { ascending: false }).limit(50);
-  if (error) throw error;
-  return data as unknown as ChargeRequest[];
-}
-
 export async function myActiveRequest(): Promise<ChargeRequest | null> {
   const { data, error } = await supabase
     .from('charge_requests')

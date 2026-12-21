@@ -1,6 +1,6 @@
 // טאב "אירוח": במקום מעבר בין מצב נהג למצב מארח. מציג את מה שמתאים למשתמש עכשיו:
 // אימות זהות, סטטוס הבקשה מול האדמין, בקשה להפוך למארח, או העמדות שלי (US-08, US-10, US-51, US-96 עד US-99).
-// לספק מאומת: העמדות שלי (מפה או רשימה), וגלגל שיניים בכותרת להגדרות התור.
+// לספק מאומת: העמדות שלי (מפה או רשימה), ובכותרת: היסטוריית טעינות וגלגל שיניים להגדרות התור.
 import { Href, Tabs, router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -110,6 +110,14 @@ export default function HostingScreen() {
           options={{
             headerRight: () => (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12 }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="היסטוריית טעינות בעמדות שלי"
+                  hitSlop={6}
+                  onPress={() => router.push('/history')}
+                  style={({ pressed }) => [{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+                  <Icon name={{ ios: 'clock.arrow.circlepath', android: 'history', web: 'history' }} size={22} color={colors.primaryDark} />
+                </Pressable>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="הגדרות האירוח והתור"
