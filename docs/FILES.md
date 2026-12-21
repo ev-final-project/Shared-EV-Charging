@@ -21,14 +21,21 @@
 | `(driver)/profile.tsx` | הפרופיל שלי |
 | `(host)/_layout.tsx` | הטאבים של המארח |
 | `(host)/dashboard.tsx` | לוח בקרה למארח: כרגע רק כפתור הוספת עמדה |
-| `(host)/stations/index.tsx` | העמדות שלי (עדיין ריק) |
+| `(driver)/hosting.tsx` | טאב אירוח: אימות, בקשה להפוך למארח, או העמדות שלי (מפה או רשימה) וגלגל הגדרות |
+| `(host)/stations/index.tsx` | מפנה לטאב אירוח |
+| `(host)/stations/[id].tsx` | ניהול עמדה: פתיחה/סגירה, שעות קבועות, הטופס לנהגים |
+| `(host)/stations/queue.tsx` | התור של עמדה: אישור עם חלון הגעה, דחייה, הגיע, הסתיים; סינון |
+| `(host)/settings.tsx` | הגדרות התור: 100% בין זמן הגעה לזמן טעינה |
 | `(host)/stations/new.tsx` | הוספת עמדה: פרטים, מיקום, תמונות, בדיקה ופרסום |
-| `profile/bookings.tsx` | ההזמנות שלי, נכנסים מהפרופיל (עדיין ריק) |
+| `profile/bookings.tsx` | ההזמנות שלי (כל בקשות הטעינה), נכנסים מהפרופיל |
+| `profile/request.tsx` | בקשת טעינה: תור, טופס וחלון הגעה, "יוצאים עכשיו?" ו-Waze |
+| `profile/notifications.tsx` | הגדרות עדכונים: push, עמדות לידי, מה קופץ |
 | `profile/edit.tsx` | עריכת פרופיל ותמונה |
 | `profile/new-password.tsx` | בחירת סיסמה חדשה |
 | `admin/_layout.tsx` | מכניס רק אדמין |
 | `admin/requests.tsx` | בקשות האימות הממתינות |
 | `admin/request-details.tsx` | צפייה במסמך, אישור או דחייה |
+| `admin/questions.tsx` | שאלות הטופס לבעלי עמדות |
 
 ## רכיבים (`components/`)
 
@@ -36,7 +43,12 @@
 |---|---|
 | `ui.tsx` | צבעים, כפתורים, שדות, הודעות ורכיבי עיצוב משותפים |
 | `Avatar.tsx` | תמונת פרופיל, או ראשי תיבות |
-| `MapPicker.tsx` | בחירת מיקום על מפה (Google Maps) |
+| `MapPicker.tsx` | כתובת העמדה מתוך Google Maps בלבד, וכיוונון הסיכה עד 150 מ' |
+| `StationMap.web.tsx` | המפה השקטה שלנו (בלי עסקים ואייקונים של Google), סמנים, מסלול עם זרם |
+| `ViewToggle.tsx` | מתג מפה \| רשימה |
+| `Dialog.tsx` | חלון קופץ אחיד |
+| `charging/*` | כרטיס עמדה פרטית, חלון בקשה, פס בקשה פעילה, תצוגת הטופס |
+| `hosting/HostStations.tsx` | העמדות שלי בטאב אירוח |
 
 ## גישה לנתונים ועזרים (`lib/`)
 
@@ -49,7 +61,10 @@
 | `publicStations.ts` | עמדות ממשלתיות קרובות |
 | `admin/requests.ts` | בקשות אימות, מסמכים והחלטות של האדמין |
 | `stations/stations.ts` | שמירת עמדה: פרטים, מיקום, תמונות ופרסום |
-| `stations/addressSearch.ts` | חיפוש כתובת בזמן ההקלדה, להזזת המפה (Google Places) |
+| `stations/addressSearch.ts` | הצעות כתובת ופרטי מקום (Google Places) |
+| `stations/hosting.ts` | העמדות שלי, פתיחה/סגירה, שעות, טופס, הגדרות תור |
+| `charging/requests.ts` | עמדות פרטיות על המפה, בקשות, תור ומעברי סטטוס |
+| `push.ts` | הרשמה ל-push ועמדות לידי |
 
 ## מסד נתונים (`supabase/migrations/`)
 
@@ -64,6 +79,8 @@
 | `20261206161013_load_beer_sheva_stations.sql` | נתוני 31 העמדות בבאר שבע |
 | `20261216104557_verification.sql` | בקשות אימות, תפקיד אדמין, אחסון פרטי למסמכים |
 | `20261216134537_stations.sql` | עמדות של מארחים, מיקום מדויק פרטי, תמונות |
+| `20261221120000_private_charging.sql` | בקשות טעינה, תור ומשקלים, שעות, פתיחה/סגירה, טופס הבעלים, עדכונים |
+| `20261221130000_push.sql` | מנויי push, עמדות לידי |
 
 ## סקריפטים (`scripts/`)
 

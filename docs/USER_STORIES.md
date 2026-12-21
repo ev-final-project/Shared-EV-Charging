@@ -127,15 +127,15 @@ IDs are permanent: add new stories at the end with the next free number. Stage p
 - US-102 The exact address is shown only to a driver with an approved booking or an active queue turn.
 
 ## 12. Charging requests and queue
-- US-103 Request a private (host) station that is occupied right now; the request waits in its queue. Public stations have no queue.
+- US-103 Request a private (host) station that is open and free right now (nobody on the way or charging); the request waits in its queue until the owner approves. Public stations have no queue.
 - US-104 See my place in the queue, updated live.
 - US-105 When my turn comes, confirm within a limited time or the turn passes to the next driver.
 - US-106 Leave the queue.
 - US-107 Host sees the queue of their station and can remove a driver from it.
 - US-108 The request says what I need: charging time (minutes) or energy (battery percent now and target).
-- US-109 Request a station that is free right now; the host approves.
-- US-110 Host sees requests ranked by score: distance to the station 55%, requested time/energy 45%.
-- US-111 Admin changes the ranking weights.
+- US-109 The owner approves a request by setting an arrival window for today (e.g. 13:45-13:50); the owner must be available to open the station in it.
+- US-110 Host sees requests ranked by score: arrival time and requested charging time, weighted by the host's queue settings (default 55% / 45%); can also sort by arrival distance or requested time, lowest first.
+- US-111 A verified host splits 100% between arrival time and requested charging time (Hosting -> settings gear); the sum must be exactly 100.
 - US-112 AI estimate of charging time by car and station type; locked for now, shows "המערכת בבנייה - עדכונים בהמשך..".
 
 ## 13. Search and navigation extras
@@ -149,3 +149,16 @@ IDs are permanent: add new stories at the end with the next free number. Stage p
 ## 14. App Store readiness
 - US-119 Delete my account from the profile, after a confirmation: removes my profile, stations, requests, notifications and uploaded files (required by the App Store).
 - US-120 Privacy policy page, linked from sign-up and the profile: what data is collected (ID documents, location, photos), why, and how to delete it.
+
+## 15. Private station flow (added 2026-12-21)
+- US-121 The station address must be picked from Google Maps suggestions; free text is not accepted. The pin can be nudged up to 150 m.
+- US-122 Fixed weekly opening hours per station, and manual open / close; closing is blocked while a driver is on the way or charging.
+- US-123 Admin defines the owner form questions (text or photo, required or not). The owner answers once per station; a station takes requests only when all required questions are answered.
+- US-124 After approval the driver sees the owner form, the exact address and the arrival window, and confirms them.
+- US-125 "הכי מהיר עם Waze" asks "leaving now?"; on yes the owner is told the driver is on the way with the ETA from Google, and Waze opens.
+- US-126 The owner marks "arrived, charging" and "finished"; the station is free again.
+- US-127 A verified host has a small V mark next to the profile icon and the profile picture.
+- US-128 Hosting tab: my stations only, on the map or as a list, with state, waiting count, management and queue.
+- US-129 Push notifications on the phone for every step of my requests and my stations (Web Push; on iPhone only when installed to the home screen).
+- US-130 Opt-in: a notification when a private station within 5 km of me opens or frees up (at most one per station per hour).
+- US-131 The home screen opens on the stations map inside the screen, with a map | list toggle; My bookings moved to a row in the profile.

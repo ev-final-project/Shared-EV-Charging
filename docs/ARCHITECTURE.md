@@ -280,6 +280,14 @@ stateDiagram-v2
 The app reads `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` from `.env`
 (git-ignored). Switching environment = changing `.env` and restarting Expo with `--clear`.
 
+### Push notifications (one-time setup)
+
+1. `npx web-push generate-vapid-keys`. Public key -> `EXPO_PUBLIC_VAPID_PUBLIC_KEY` in `.env` and in the web host.
+2. `npx supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:... PUSH_WEBHOOK_SECRET=<random>`
+3. `npx supabase functions deploy send-push --no-verify-jwt`
+4. Dashboard -> Database -> Webhooks: on INSERT into `public.notifications`, call the `send-push` Edge Function
+   with header `x-push-secret: <PUSH_WEBHOOK_SECRET>`.
+
 ## 10. Testing
 
 - **Database (pgTAP, `supabase test db`):** RLS per table with two users, overlap rejection,
