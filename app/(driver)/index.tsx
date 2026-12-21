@@ -16,6 +16,7 @@ import { RequestChargeDialog } from '@/components/charging/RequestChargeDialog';
 import { BandHeader, RouteCard, StationCard, findStyles } from '@/components/stations/StationCards';
 import { EmptyState, Icon, PrimaryButton, colors } from '@/components/ui';
 import { PrivateStation, canRequest } from '@/lib/charging/requests';
+import { getNotifyNearby, updateMyArea } from '@/lib/push';
 import { DISTANCE_BANDS, distanceBand } from '@/lib/distance';
 import { Route, computeRoute } from '@/lib/maps/route';
 import { PublicStation } from '@/lib/publicStations';
@@ -53,6 +54,14 @@ export default function FindScreen() {
       refreshPrivate();
     }, [refreshPrivate]),
   );
+
+  // "עמדות פנויות לידי": מי שביקש, האזור המעוגל שלו מתעדכן כשהמיקום מתעדכן.
+  useEffect(() => {
+    if (!coords) return;
+    getNotifyNearby().then((on) => {
+      if (on) updateMyArea(coords.lat, coords.lng).catch(() => {});
+    });
+  }, [coords]);
 
   const items = useMemo<Item[]>(
     () =>

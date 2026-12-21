@@ -13,7 +13,7 @@ export type Profile = {
   notify_level: NotifyLevel;
 };
 
-export type ProfileUpdate = Partial<Pick<Profile, 'full_name' | 'avatar_url' | 'phone' | 'notify_level'>>;
+export type ProfileUpdate = Partial<Pick<Profile, 'full_name' | 'avatar_url' | 'phone' | 'notify_level'>> & { notify_nearby?: boolean };
 
 async function myId(): Promise<string> {
   const user = await currentUser();
