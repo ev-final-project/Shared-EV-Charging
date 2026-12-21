@@ -12,6 +12,7 @@ import {
   STATUS_LABEL,
   approveRequest,
   finishCharging,
+  markNoShow,
   rejectRequest,
   stationQueue,
   subscribeToRequests,
@@ -43,6 +44,7 @@ export default function QueueScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [approving, setApproving] = useState<QueueEntry | null>(null);
+  const [noShow, setNoShow] = useState<QueueEntry | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -61,6 +63,8 @@ export default function QueueScreen() {
   }, [load]);
 
   const inProgress = useMemo(() => (entries ?? []).filter((e) => e.status !== 'waiting'), [entries]);
+  // נהג מאושר אחד בכל פעם: אפשר לאשר את הבא רק כשאין מישהו שאושר, שאישר או שבדרך.
+  const hasApproved = inProgress.some((e) => e.status === 'approved' || e.status === 'confirmed' || e.status === 'on_the_way');
   const waiting = useMemo(() => {
     const list = (entries ?? []).filter((e) => e.status === 'waiting');
     if (sort === 'distance') return [...list].sort((a, b) => a.distance_km - b.distance_km || a.eta_minutes - b.eta_minutes);
@@ -104,6 +108,9 @@ export default function QueueScreen() {
               {e.status === 'approved' ? (
                 <PrimaryButton title="ביטול האישור" variant="outline" loading={busyId === e.id} onPress={() => act(e, () => rejectRequest(e.id))} />
               ) : null}
+              {e.status === 'confirmed' || e.status === 'on_the_way' ? (
+                <PrimaryButton title="לא הגיע/ה" variant="outline" loading={busyId === e.id} onPress={() => setNoShow(e)} />
+              ) : null}
             </EntryCard>
           ))}
         </View>
@@ -120,6 +127,9 @@ export default function QueueScreen() {
         <Chip label="מרחק הגעה ↑" active={sort === 'distance'} onPress={() => setSort('distance')} />
         <Chip label="זמן טעינה מבוקש ↑" active={sort === 'minutes'} onPress={() => setSort('minutes')} />
       </View>
+      {hasApproved && waiting.length ? (
+        <Text style={s.muted}>יש נהג מאושר לעמדה. את הבא בתור אפשר לאשר כשהוא יגיע, יבטל או לא יגיע.</Text>
+      ) : null}
       <Message text={error} />
     </View>
   );
@@ -139,7 +149,11 @@ export default function QueueScreen() {
           <EntryCard entry={e}>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <View style={{ flex: 2 }}>
-                <PrimaryButton title="אישור וקביעת חלון הגעה" onPress={() => setApproving(e)} />
+                {hasApproved ? (
+                  <Text style={[s.muted, { paddingVertical: 12 }]}>אפשר לאשר כשהנהג המאושר יגיע או יצא מהתור</Text>
+                ) : (
+                  <PrimaryButton title="אישור וקביעת חלון הגעה" onPress={() => setApproving(e)} />
+                )}
               </View>
               <View style={{ flex: 1 }}>
                 <PrimaryButton title="דחייה" variant="outline" loading={busyId === e.id} onPress={() => act(e, () => rejectRequest(e.id))} />
@@ -148,6 +162,21 @@ export default function QueueScreen() {
           </EntryCard>
         )}
       />
+      <Dialog
+        visible={!!noShow}
+        title={`${noShow?.driver_name ?? 'הנהג/ת'} לא הגיע/ה?`}
+        onClose={() => setNoShow(null)}>
+        <Text style={s.muted}>הבקשה תיסגר, הנהג/ת יקבל/תקבל עדכון, והבא בתור יקבל הודעה שהעמדה התפנתה.</Text>
+        <PrimaryButton
+          title="כן, לא הגיע/ה"
+          onPress={async () => {
+            const e = noShow!;
+            setNoShow(null);
+            await act(e, () => markNoShow(e.id));
+          }}
+        />
+        <PrimaryButton title="ביטול" variant="ghost" onPress={() => setNoShow(null)} />
+      </Dialog>
       <ApproveDialog
         entry={approving}
         onClose={() => setApproving(null)}

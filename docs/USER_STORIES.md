@@ -127,7 +127,7 @@ IDs are permanent: add new stories at the end with the next free number. Stage p
 - US-102 The exact address is shown only to a driver with an approved booking or an active queue turn.
 
 ## 12. Charging requests and queue
-- US-103 Request a private (host) station that is open and free right now (nobody on the way or charging); the request waits in its queue until the owner approves. Public stations have no queue.
+- US-103 Request a private (host) station that is open, also while someone is on the way or charging: the request joins its queue and waits until the owner approves. Public stations have no queue.
 - US-104 See my place in the queue, updated live.
 - US-105 When my turn comes, confirm within a limited time or the turn passes to the next driver.
 - US-106 Leave the queue.
@@ -165,3 +165,7 @@ IDs are permanent: add new stories at the end with the next free number. Stage p
 - US-132 Chat between driver and owner per request, from approval until charging ends: one-tap quick replies for each side and a short free-text line. Active chats are listed in the Hosting tab; every message notifies the other side.
 - US-133 Driver: after the trip is planned, a reminder to press "I arrived" once the arrival time passes (time-based until there is a native app).
 - US-134 Charging history for both sides. The driver (Profile -> My bookings) and the owner (Hosting -> history) open any past charge to see: station, date, requested and actual charging time, estimated cost, arrival window, a timeline of every step, the chat, and, if the driver actually set out, the exact address, the other side's name and phone, and the owner's form.
+- US-135 One approved driver per station at a time (approved, confirmed or on the way); the owner can approve the next one while someone is still charging.
+- US-136 No-show: the owner marks "didn't arrive" for a driver who confirmed or is on the way; it also happens by itself 30 minutes after the trip's arrival time if the driver never pressed "I arrived".
+- US-137 A waiting request expires after 2 hours; while it waits, the driver's app refreshes their arrival time (every 5 minutes, only if location is already allowed) so the queue order stays right.
+- US-138 When the station frees up, the owner is told how many are waiting and who is next, and that driver is told they are next; if a driver was already approved, they are told they can set out.

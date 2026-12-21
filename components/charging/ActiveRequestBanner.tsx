@@ -11,6 +11,7 @@ import {
   myQueuePosition,
   subscribeToRequests,
 } from '@/lib/charging/requests';
+import { refreshEta } from '@/lib/charging/etaRefresh';
 
 export function ActiveRequestBanner({ onChange }: { onChange?: () => void }) {
   const [request, setRequest] = useState<ChargeRequest | null>(null);
@@ -21,6 +22,7 @@ export function ActiveRequestBanner({ onChange }: { onChange?: () => void }) {
       const r = await myActiveRequest();
       setRequest(r);
       setPosition(r?.status === 'waiting' ? await myQueuePosition(r.id) : null);
+      refreshEta(r);
     } catch {
       setRequest(null);
     }

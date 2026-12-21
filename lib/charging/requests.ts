@@ -21,14 +21,13 @@ export type PrivateStation = {
   mine: boolean;
 };
 
-// אפשר לבקש עכשיו: פתוחה, פנויה, הטופס מלא, ולא שלי.
-export const canRequest = (s: PrivateStation) => s.is_open && !s.is_busy && s.accepts_requests && !s.mine;
+// אפשר לבקש עכשיו: פתוחה, הטופס מלא, ולא שלי. גם כשתפוסה: נכנסים לתור, ורק האישור מחכה.
+export const canRequest = (s: PrivateStation) => s.is_open && s.accepts_requests && !s.mine;
 
 // למה אי אפשר לבקש עכשיו (לתצוגה), או null.
 export function lockReason(s: PrivateStation): string | null {
   if (s.mine) return 'העמדה שלך';
   if (!s.is_open) return 'סגורה עכשיו';
-  if (s.is_busy) return 'תפוסה עכשיו';
   if (!s.accepts_requests) return 'עוד לא מקבלת בקשות';
   return null;
 }
@@ -40,7 +39,17 @@ export async function nearbyPrivateStations(lat: number, lng: number, radiusKm: 
 }
 
 // ---------- בקשות ----------
-export type RequestStatus = 'waiting' | 'approved' | 'confirmed' | 'on_the_way' | 'charging' | 'done' | 'rejected' | 'cancelled' | 'expired';
+export type RequestStatus =
+  | 'waiting'
+  | 'approved'
+  | 'confirmed'
+  | 'on_the_way'
+  | 'charging'
+  | 'done'
+  | 'rejected'
+  | 'cancelled'
+  | 'expired'
+  | 'no_show';
 
 export const ACTIVE_STATUSES: RequestStatus[] = ['waiting', 'approved', 'confirmed', 'on_the_way', 'charging'];
 
@@ -53,7 +62,8 @@ export const STATUS_LABEL: Record<RequestStatus, string> = {
   done: 'הסתיימה',
   rejected: 'לא אושרה',
   cancelled: 'בוטלה',
-  expired: 'חלון ההגעה עבר',
+  expired: 'פגה',
+  no_show: 'לא הגיע/ה',
 };
 
 export type ChargeRequest = {
@@ -68,11 +78,11 @@ export type ChargeRequest = {
   window_end: string | null;
   trip_eta_minutes: number | null;
   created_at: string;
-  station: { name: string; area: string; price_per_hour: number } | null;
+  station: { name: string; area: string; price_per_hour: number; approx_lat: number | null; approx_lng: number | null } | null;
 };
 
 const REQUEST_COLUMNS =
-  'id, station_id, driver_id, minutes_requested, eta_minutes, distance_km, status, window_start, window_end, trip_eta_minutes, created_at, station:stations(name, area, price_per_hour)';
+  'id, station_id, driver_id, minutes_requested, eta_minutes, distance_km, status, window_start, window_end, trip_eta_minutes, created_at, station:stations(name, area, price_per_hour, approx_lat, approx_lng)';
 
 export async function requestCharge(stationId: string, minutes: number, etaMinutes: number, distanceKm: number): Promise<string> {
   const { data, error } = await supabase.rpc('request_charge', {
@@ -155,6 +165,10 @@ export const startTrip = (id: string, etaMinutes: number) => call('start_trip', 
 export const markCharging = (id: string) => call('mark_charging', { p_id: id });
 export const finishCharging = (id: string) => call('finish_charging', { p_id: id });
 export const cancelRequest = (id: string) => call('cancel_request', { p_id: id });
+export const markNoShow = (id: string) => call('mark_no_show', { p_id: id });
+// זמן ההגעה העדכני של הנהג, כדי שהציון בתור לא יתיישן (בקשה ממתינה, מאושרת או מאושרת סופית).
+export const updateRequestEta = (id: string, etaMinutes: number, distanceKm: number) =>
+  call('update_request_eta', { p_id: id, p_eta: etaMinutes, p_distance: distanceKm });
 
 // כל שינוי בבקשות שאני רואה (שלי, או לעמדות שלי). Realtime מכבד את ה-RLS.
 export function subscribeToRequests(onChange: () => void): () => void {

@@ -26,6 +26,7 @@ import {
   subscribeToRequests,
   timeText,
 } from '@/lib/charging/requests';
+import { refreshEta } from '@/lib/charging/etaRefresh';
 import { openNavigation } from '@/lib/maps/navigate';
 import { computeRoute, formatDuration } from '@/lib/maps/route';
 
@@ -47,7 +48,12 @@ export default function RequestScreen() {
       setRequest(r);
       setPosition(r.status === 'waiting' ? await myQueuePosition(r.id) : null);
       // הכתובת המדויקת נפתחת רק אחרי אישור הבעלים.
-      if (['approved', 'confirmed', 'on_the_way', 'charging'].includes(r.status)) setPlace(await exactLocation(r.station_id));
+      let exact: Place | null = null;
+      if (['approved', 'confirmed', 'on_the_way', 'charging'].includes(r.status)) {
+        exact = await exactLocation(r.station_id);
+        setPlace(exact);
+      }
+      refreshEta(r, exact);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -121,7 +127,7 @@ export default function RequestScreen() {
 
       {request.status === 'waiting' ? (
         <Box icon={{ ios: 'person.3.fill', android: 'groups', web: 'groups' }} title={position ? `מקום ${position} בתור` : 'בתור'}>
-          <Text style={dialogStyles.text}>הבעלים יאשר ויקבע חלון הגעה. נעדכן אותך כאן ובהודעה.</Text>
+          <Text style={dialogStyles.text}>הבעלים יאשר ויקבע חלון הגעה. נעדכן אותך כאן ובהודעה. בקשה שלא אושרה תוך שעתיים פגה.</Text>
         </Box>
       ) : null}
 
@@ -220,7 +226,7 @@ const STEPS: { label: string; done: (s: ChargeRequest['status']) => boolean }[] 
 ];
 
 function StatusSteps({ status }: { status: ChargeRequest['status'] }) {
-  const ended = ['rejected', 'cancelled', 'expired'].includes(status);
+  const ended = ['rejected', 'cancelled', 'expired', 'no_show'].includes(status);
   return (
     <View style={{ gap: 6 }} accessibilityLabel={`מצב הבקשה: ${STATUS_LABEL[status]}`}>
       <View style={{ flexDirection: 'row', gap: 6 }}>

@@ -29,7 +29,7 @@ export function PrivateStationCard({ station: s, onRequest }: { station: Private
       </View>
       <View style={findStyles.badges}>
         <View style={[findStyles.badge, !ok && { backgroundColor: '#F2F4F7' }]}>
-          <Text style={[findStyles.badgeText, !ok && { color: '#475467' }]}>{reason ?? 'פנויה עכשיו'}</Text>
+          <Text style={[findStyles.badgeText, !ok && { color: '#475467' }]}>{reason ?? (s.is_busy ? 'תפוסה עכשיו, אפשר להיכנס לתור' : 'פנויה עכשיו')}</Text>
         </View>
         <View style={findStyles.badge}>
           <Text style={findStyles.badgeText}>
@@ -47,7 +47,7 @@ export function PrivateStationCard({ station: s, onRequest }: { station: Private
           onPress={onRequest}
           style={({ pressed }) => [findStyles.routeBtn, !ok && { backgroundColor: '#D0D5DD' }, pressed && { opacity: 0.8 }]}>
           <Icon name={{ ios: 'bolt.fill', android: 'bolt', web: 'bolt' }} size={18} color="#fff" />
-          <Text style={findStyles.routeBtnText}>{ok ? 'בקשה לטעון' : reason}</Text>
+          <Text style={findStyles.routeBtnText}>{ok ? (s.is_busy ? 'כניסה לתור' : 'בקשה לטעון') : reason}</Text>
         </Pressable>
       )}
     </View>
