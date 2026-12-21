@@ -1,11 +1,26 @@
 # How we work
 
-Two people, one stage at a time. The plan is in [docs/WORKPLAN.md](docs/WORKPLAN.md).
+Two people. The plan is in [docs/WORKPLAN.md](docs/WORKPLAN.md); its order is a recommendation, not a gate.
+
+## Permissions
+
+**Shahar and Yagel have the same full permissions.** Each of them may do everything in this project without
+asking the other or waiting for approval:
+
+- change any file or folder, including ones the plan lists under the other person
+- push and merge to `main`, and merge any pull request
+- write database migrations and apply them to the cloud
+- add packages, add or change stories, and edit the plan and these rules
+- work on a later stage before an earlier one is done, or on something that is not in the plan at all
+
+An AI assistant working for either of them needs only that person's go-ahead, never the other's.
+If the request is ahead of the plan or not in it, the assistant does it and does not stop to ask because of the plan.
+If it depends on something that isn't built yet, it says so and builds the missing part too. Afterwards it updates the plan.
+The A/B split in WORKPLAN says who plans to build what, so you don't both edit the same file at once. It is not a permission.
 
 ## Branches
 
-- `main` is always working and is what the live site runs. Shahar and Yagel have the same permissions:
-  both may push and merge to it, without the other's approval.
+- `main` is always working and is what the live site runs.
 - One branch per person per stage: `stage-<n>/<a|b>-<short-name>`, e.g. `stage-2/a-add-station`.
 - Start every branch from the latest `main`:
 
@@ -41,7 +56,7 @@ Co-authored-by: Partner Name <partner@example.com>
 
 ## Database changes
 
-- Only the stage's DB owner (see WORKPLAN) writes migrations.
+- Either person may write and apply migrations. Pull `main` first, so you see the other's latest ones.
 - Create files with the CLI so names never clash:
 
 ```bash
@@ -53,7 +68,7 @@ npx supabase migration new add_stations
 
 ## Code layout
 
-- `app/` screens (Expo Router). Each stage section in WORKPLAN says which folders belong to whom.
+- `app/` screens (Expo Router). Each stage section in WORKPLAN says who plans to work in which folders.
 - `lib/` data access and helpers. Screens call functions in `lib/`, not `supabase.from()` directly.
 - `components/` UI shared by more than one screen.
 - `supabase/migrations/` database schema; `supabase/seed.sql` demo data.
@@ -69,13 +84,13 @@ npx supabase migration new add_stations
 ## Working with an AI assistant (vibe coding)
 
 - Give it the stage section from WORKPLAN and the story IDs, not the whole plan.
-- Ask it to touch only your folders for that stage.
+- Ask it to change only what the task needs. If that includes files the other person is working on now, tell them.
 - Before you push to `main` or merge: pull the latest `main`, run `npm run typecheck`, click through the stories,
   and read the diff yourself so you know what changed.
 
 ## Adding or changing stories
 
 1. Add the story to the list with the next free ID (`US-89`, …). Never reuse an ID.
-2. Put it in a stage in WORKPLAN: the current stage only if both agree, otherwise a later one.
+2. Put it in a stage in WORKPLAN: the current stage or a later one, your choice.
 3. If it changes the database, note the table change in that stage section.
 4. Commit as `docs: add US-89 to stage 6`.
