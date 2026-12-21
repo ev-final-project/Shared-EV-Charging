@@ -35,14 +35,14 @@ Only the anon key belongs in `.env`. Never put the secret (privileged) key in th
 ## Useful scripts
 
 - `npm run typecheck`: TypeScript check
+- `npm run deploy`: build the web app and upload it to Cloudflare (only when asked)
 - `npm run db:reset`: re-apply all migrations in `supabase/migrations` and `supabase/seed.sql`
 
 ## Deployment
 
-Every push to `main` builds the web app and deploys it to Cloudflare Workers
-([.github/workflows/deploy-web.yml](.github/workflows/deploy-web.yml)). The secrets and variables it
-needs are listed at the top of that file. To redeploy without a new commit, run the workflow from the
-Actions tab.
+The site is deployed by hand, only when someone asks: `npm run deploy` builds the web app and uploads it to
+Cloudflare Workers (https://shared-ev-charging.yagelsofer1.workers.dev). It needs `wrangler login` on that
+machine and a filled `.env`, because the `EXPO_PUBLIC_*` values are baked into the build.
 
 ## Layout
 

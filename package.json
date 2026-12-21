@@ -38,7 +38,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "db:reset": "npx supabase db reset"
+    "db:reset": "npx supabase db reset",
+    "deploy": "rm -rf dist && expo export --platform web && npx --yes wrangler@4 deploy"
   },
   "private": true
 }
