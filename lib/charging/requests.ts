@@ -49,7 +49,7 @@ export const STATUS_LABEL: Record<RequestStatus, string> = {
   approved: 'אושרה, מחכה לאישור שלך',
   confirmed: 'מוכנה ליציאה',
   on_the_way: 'בדרך לעמדה',
-  charging: 'בטעינה',
+  charging: 'הנהג/ת בעמדה, בטעינה',
   done: 'הסתיימה',
   rejected: 'לא אושרה',
   cancelled: 'בוטלה',
@@ -59,6 +59,7 @@ export const STATUS_LABEL: Record<RequestStatus, string> = {
 export type ChargeRequest = {
   id: string;
   station_id: string;
+  driver_id: string;
   minutes_requested: number;
   eta_minutes: number;
   distance_km: number;
@@ -71,7 +72,7 @@ export type ChargeRequest = {
 };
 
 const REQUEST_COLUMNS =
-  'id, station_id, minutes_requested, eta_minutes, distance_km, status, window_start, window_end, trip_eta_minutes, created_at, station:stations(name, area, price_per_hour)';
+  'id, station_id, driver_id, minutes_requested, eta_minutes, distance_km, status, window_start, window_end, trip_eta_minutes, created_at, station:stations(name, area, price_per_hour)';
 
 export async function requestCharge(stationId: string, minutes: number, etaMinutes: number, distanceKm: number): Promise<string> {
   const { data, error } = await supabase.rpc('request_charge', {

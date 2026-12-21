@@ -5,6 +5,7 @@ import { Href, Tabs, router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { NotificationBell } from '@/components/NotificationBell';
+import { ActiveChats } from '@/components/charging/ActiveChats';
 import { HostStations } from '@/components/hosting/HostStations';
 
 import { EmptyState, Icon, Message, PrimaryButton, Skeleton, colors, radius, shadow } from '@/components/ui';
@@ -122,6 +123,7 @@ export default function HostingScreen() {
             ),
           }}
         />
+        <ActiveChats />
         <HostStations />
       </View>
     );
@@ -130,6 +132,7 @@ export default function HostingScreen() {
   const v = viewFor(status);
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={s.content}>
+      <ActiveChats />
       <View style={s.card}>
         <EmptyState icon={v.icon} title={v.title} text={v.text} />
         {v.reason ? (

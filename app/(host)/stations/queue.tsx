@@ -1,7 +1,7 @@
 // התור של עמדה (לבעלים, US-107, US-110): מי בטיפול עכשיו, ומי ממתין.
 // ברירת המחדל: לפי הציון של הגדרות התור (זמן הגעה מול זמן טעינה). אפשר לסנן גם לפי מרחק הגעה או זמן טעינה (מהנמוך לגבוה).
-// אישור = קביעת חלון הגעה להיום (למשל 13:45–13:50). אחר כך: הנהג בדרך -> הגיע ומטעין -> הסתיים.
-import { useLocalSearchParams } from 'expo-router';
+// אישור = קביעת חלון הגעה להיום (למשל 13:45–13:50). אחר כך: הנהג בדרך -> הנהג לוחץ "הגעתי" (צ'אט נפתח) -> הסתיים.
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -12,7 +12,6 @@ import {
   STATUS_LABEL,
   approveRequest,
   finishCharging,
-  markCharging,
   rejectRequest,
   stationQueue,
   subscribeToRequests,
@@ -93,9 +92,12 @@ export default function QueueScreen() {
           <Text style={s.section}>בטיפול עכשיו</Text>
           {inProgress.map((e) => (
             <EntryCard key={e.id} entry={e}>
-              {e.status === 'on_the_way' ? (
-                <PrimaryButton title="הגיע/ה, מתחיל/ה לטעון" loading={busyId === e.id} onPress={() => act(e, () => markCharging(e.id))} />
-              ) : null}
+              <PrimaryButton
+                title="צ׳אט עם הנהג/ת"
+                variant="outline"
+                icon={{ ios: 'bubble.left.and.bubble.right.fill', android: 'forum', web: 'forum' }}
+                onPress={() => router.push({ pathname: '/chat', params: { id: e.id } })}
+              />
               {e.status === 'charging' ? (
                 <PrimaryButton title="הטעינה הסתיימה" loading={busyId === e.id} onPress={() => act(e, () => finishCharging(e.id))} />
               ) : null}

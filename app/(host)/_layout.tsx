@@ -11,6 +11,7 @@ export default function HostLayout() {
       <Stack.Screen name="stations/[id]" options={{ title: 'ניהול העמדה' }} />
       <Stack.Screen name="stations/queue" options={{ title: 'התור של העמדה' }} />
       <Stack.Screen name="settings" options={{ title: 'הגדרות אירוח' }} />
+      <Stack.Screen name="chat" options={{ title: 'צ׳אט' }} />
     </Stack>
   );
 }

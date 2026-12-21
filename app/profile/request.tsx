@@ -1,13 +1,15 @@
 // הבקשה שלי לעמדה פרטית, צעד אחר צעד:
 // בתור (מקום בתור, US-104) -> אושרה: הטופס של הבעלים וחלון ההגעה, ואני מאשר -> "הכי מהיר עם Waze":
-// שאלה "יוצאים עכשיו?", ואם כן הבעלים מקבל עדכון עם זמן ההגעה ו-Waze נפתח -> טעינה -> סיום.
+// שאלה "יוצאים עכשיו?", ואם כן הבעלים מקבל עדכון עם זמן ההגעה ו-Waze נפתח -> "הגעתי": הבעלים מקבל הודעה
+// והצ'אט נפתח -> טעינה -> סיום. הצ'אט פתוח מאישור הבעלים.
 import * as Location from 'expo-location';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Dialog, dialogStyles } from '@/components/Dialog';
 import { FormAnswersView } from '@/components/charging/FormAnswersView';
+import { driverArrived } from '@/lib/charging/chat';
 import { WazeButton } from '@/components/stations/StationCards';
 import { EmptyState, Icon, IconName, Message, PrimaryButton, colors, radius, shadow } from '@/components/ui';
 import {
@@ -156,6 +158,29 @@ export default function RequestScreen() {
           <Message text="הבעלים קיבל עדכון שאת/ה בדרך." kind="success" />
           <WazeButton lat={place.lat} lng={place.lng} name={request.station?.name ?? ''} />
         </>
+      ) : null}
+
+      {['confirmed', 'on_the_way'].includes(request.status) ? (
+        <PrimaryButton
+          title="הגעתי"
+          icon={{ ios: 'mappin.and.ellipse', android: 'where_to_vote', web: 'where_to_vote' }}
+          loading={busy}
+          onPress={() =>
+            act(async () => {
+              await driverArrived(request.id);
+              router.push({ pathname: '/chat', params: { id: request.id } });
+            })
+          }
+        />
+      ) : null}
+
+      {['approved', 'confirmed', 'on_the_way', 'charging'].includes(request.status) ? (
+        <PrimaryButton
+          title="צ׳אט עם הבעלים"
+          variant="outline"
+          icon={{ ios: 'bubble.left.and.bubble.right.fill', android: 'forum', web: 'forum' }}
+          onPress={() => router.push({ pathname: '/chat', params: { id: request.id } })}
+        />
       ) : null}
 
       {request.status === 'charging' ? (

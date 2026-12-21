@@ -156,9 +156,10 @@ IDs are permanent: add new stories at the end with the next free number. Stage p
 - US-123 Admin defines the owner form questions (text or photo, required or not). The owner answers once per station; a station takes requests only when all required questions are answered.
 - US-124 After approval the driver sees the owner form, the exact address and the arrival window, and confirms them.
 - US-125 "הכי מהיר עם Waze" asks "leaving now?"; on yes the owner is told the driver is on the way with the ETA from Google, and Waze opens.
-- US-126 The owner marks "arrived, charging" and "finished"; the station is free again.
+- US-126 The driver presses "הגעתי" (not the owner): the owner gets a message and the chat opens. The owner or the driver marks "finished"; the station is free again.
 - US-127 A verified host has a small V mark next to the profile icon and the profile picture.
 - US-128 Hosting tab: my stations only, on the map or as a list, with state, waiting count, management and queue.
 - US-129 Push notifications on the phone for every step of my requests and my stations (Web Push; on iPhone only when installed to the home screen).
 - US-130 Opt-in: a notification when a private station within 5 km of me opens or frees up (at most one per station per hour).
 - US-131 The home screen opens on the stations map inside the screen, with a map | list toggle; My bookings moved to a row in the profile.
+- US-132 Chat between driver and owner per request, from approval until charging ends: one-tap quick replies for each side and a short free-text line. Active chats are listed in the Hosting tab; every message notifies the other side.
