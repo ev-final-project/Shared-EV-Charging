@@ -8,8 +8,21 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native';
 
 import { colors } from '@/components/ui';
+import { PULL_REFRESH_FLAG } from '@/components/WebGestures';
 
-let shownThisLaunch = false;
+// ריענון במשיכה טוען את הדף מחדש: אז לא מציגים שוב את ההנפשה.
+function refreshedByPull() {
+  if (Platform.OS !== 'web' || typeof sessionStorage === 'undefined') return false;
+  try {
+    const hit = sessionStorage.getItem(PULL_REFRESH_FLAG) !== null;
+    sessionStorage.removeItem(PULL_REFRESH_FLAG);
+    return hit;
+  } catch {
+    return false;
+  }
+}
+
+let shownThisLaunch = refreshedByPull();
 
 const native = Platform.OS !== 'web';
 const DRIVE_MS = 1100;

@@ -6,6 +6,7 @@ import { I18nManager, Platform } from 'react-native';
 import { BusyProvider } from '@/components/BusyOverlay';
 import { IntroAnimation } from '@/components/IntroAnimation';
 import { NotificationsProvider } from '@/components/NotificationsProvider';
+import { WebGestures } from '@/components/WebGestures';
 import { clearCache, put } from '@/lib/cache';
 import { getOnboardingState } from '@/lib/profile';
 import { supabase } from '@/lib/supabase';
@@ -105,6 +106,8 @@ export default function RootLayout() {
         </Stack>
         {/* הנפשת פתיחה, לתצוגה בלבד: מעל המסכים שנטענים מתחתיה */}
         <IntroAnimation />
+        {/* באתר: משיכה למטה מרעננת, נגיעה בשעון גוללת למעלה */}
+        <WebGestures />
       </NotificationsProvider>
     </BusyProvider>
   );
