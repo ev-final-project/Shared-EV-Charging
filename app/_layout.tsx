@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { I18nManager, Platform } from 'react-native';
 
 import { BusyProvider } from '@/components/BusyOverlay';
+import { IntroAnimation } from '@/components/IntroAnimation';
 import { NotificationsProvider } from '@/components/NotificationsProvider';
 import { clearCache, put } from '@/lib/cache';
 import { getOnboardingState } from '@/lib/profile';
@@ -102,6 +103,8 @@ export default function RootLayout() {
           <Stack.Screen name="(host)" />
           <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
         </Stack>
+        {/* הנפשת פתיחה, לתצוגה בלבד: מעל המסכים שנטענים מתחתיה */}
+        <IntroAnimation />
       </NotificationsProvider>
     </BusyProvider>
   );
