@@ -14,6 +14,7 @@ import {
   subscribeToNotifications,
 } from '@/lib/notifications';
 import { getMyProfile, updateMyProfile } from '@/lib/profile';
+import { usePushPresence } from '@/lib/push';
 
 type NotificationsContext = {
   unread: number;
@@ -41,6 +42,8 @@ export function NotificationsProvider({ userId, children }: { userId: string | n
   const [popup, setPopup] = useState<AppNotification | null>(null);
   const levelRef = useRef(level);
   levelRef.current = level;
+  // כשהאפליקציה פתוחה במכשיר הזה, לא נשלח אליו push (העדכון קופץ כאן).
+  usePushPresence(userId);
 
   const refreshUnread = useCallback(() => {
     countUnread().then(setUnread).catch(() => {});

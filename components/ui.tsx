@@ -107,10 +107,10 @@ export function PrimaryButton({
   title: string;
   onPress: () => void;
   loading?: boolean;
-  variant?: 'primary' | 'outline' | 'ghost';
+  variant?: 'primary' | 'outline' | 'ghost' | 'danger';
   icon?: IconName;
 }) {
-  const filled = variant === 'primary';
+  const filled = variant === 'primary' || variant === 'danger';
   const fg = filled ? '#fff' : colors.primaryDark;
   return (
     <Pressable
@@ -121,6 +121,7 @@ export function PrimaryButton({
         styles.button,
         variant === 'outline' && styles.buttonOutline,
         variant === 'ghost' && styles.buttonGhost,
+        variant === 'danger' && { backgroundColor: colors.error },
         { opacity: pressed || loading ? 0.75 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
       ]}>
       {loading ? (

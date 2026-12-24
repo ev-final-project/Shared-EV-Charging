@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useBusy } from '@/components/BusyOverlay';
 import { Field, Message, PrimaryButton, colors, radius, shadow } from '@/components/ui';
 import { deleteMyAccount } from '@/lib/account';
 
@@ -11,6 +12,7 @@ export function DeleteAccountDialog({ visible, onClose }: { visible: boolean; on
   const [typed, setTyped] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const busy = useBusy();
 
   const close = () => {
     if (deleting) return;
@@ -25,7 +27,7 @@ export function DeleteAccountDialog({ visible, onClose }: { visible: boolean; on
     setDeleting(true);
     try {
       // אחרי ההתנתקות האפליקציה עוברת לבד למסך ההתחברות.
-      await deleteMyAccount();
+      await busy.run(deleteMyAccount, 'מוחקים את החשבון…');
     } catch (e) {
       setError((e as Error).message);
       setDeleting(false);

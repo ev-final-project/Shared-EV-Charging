@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { useBusy } from '@/components/BusyOverlay';
 import { Chip, Field, Message, PrimaryButton, colors, radius, shadow } from '@/components/ui';
 import { FormQuestion, addQuestion, listQuestions, updateQuestion } from '@/lib/stations/hosting';
 
@@ -11,6 +12,7 @@ type Draft = { text: string; kind: 'text' | 'photo'; required: boolean };
 const EMPTY: Draft = { text: '', kind: 'text', required: false };
 
 export default function QuestionsScreen() {
+  const busy = useBusy();
   const [questions, setQuestions] = useState<FormQuestion[] | null>(null);
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [editing, setEditing] = useState<string | null>(null);
@@ -29,7 +31,7 @@ export default function QuestionsScreen() {
     setError(null);
     setSaving(true);
     try {
-      await fn();
+      await busy.run(fn);
       load();
     } catch (e) {
       setError((e as Error).message);

@@ -1,6 +1,7 @@
 // הודעות push באתר (Web Push): רישום ה-service worker, בקשת הרשאה, ושמירת המנוי במסד הנתונים.
 // השליחה עצמה: Edge Function בשם send-push, על כל עדכון חדש.
 // באייפון: רק כשהאפליקציה מותקנת למסך הבית (iOS 16.4 ומעלה).
+import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { updateMyProfile } from '@/lib/profile';
@@ -76,4 +77,64 @@ export async function setNotifyNearby(on: boolean): Promise<void> {
 // נשמר מעוגל (בערך קילומטר) במסד הנתונים. נקרא כשהמסך הראשי מאתר את המיקום.
 export async function updateMyArea(lat: number, lng: number): Promise<void> {
   await supabase.rpc('update_my_area', { p_lat: lat, p_lng: lng });
+}
+
+// ---------- עמדה ביתית חדשה ליד הבית ----------
+// דלוק כברירת מחדל לכל המשתמשים. מבוסס על כתובת הבית, לא על המיקום.
+export async function getNotifyNewNearby(): Promise<boolean> {
+  const user = (await supabase.auth.getSession()).data.session?.user;
+  if (!user) return true;
+  const { data, error } = await supabase.from('profiles').select('notify_new_nearby').eq('id', user.id).single();
+  if (error) return true;
+  return data.notify_new_nearby;
+}
+
+export async function setNotifyNewNearby(on: boolean): Promise<void> {
+  await updateMyProfile({ notify_new_nearby: on });
+}
+
+// ---------- האפליקציה פתוחה במכשיר הזה ----------
+// כל עוד האפליקציה גלויה, המכשיר מדווח "פתוח" כל 20 שניות, ו-send-push לא שולח אליו push
+// (העדכון כבר קופץ בתוך האפליקציה). ביציאה מהאפליקציה מדווח "סגור", ואם הדיווח לא הגיע, זה פג אחרי 45 שניות.
+const HEARTBEAT_MS = 20_000;
+
+export function usePushPresence(userId: string | null) {
+  useEffect(() => {
+    if (!userId || !supported()) return;
+    let endpoint: string | null = null;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    let stopped = false;
+
+    const report = (active: boolean) => {
+      if (endpoint) supabase.rpc('set_push_active', { p_endpoint: endpoint, p_active: active }).then(() => {}, () => {});
+    };
+    const sync = () => {
+      const visible = document.visibilityState === 'visible';
+      if (timer) clearInterval(timer);
+      timer = null;
+      report(visible);
+      if (visible) timer = setInterval(() => report(true), HEARTBEAT_MS);
+    };
+    const hide = () => report(false);
+
+    navigator.serviceWorker
+      .getRegistration('/sw.js')
+      .then((reg) => reg?.pushManager.getSubscription())
+      .then((sub) => {
+        if (stopped || !sub) return;
+        endpoint = sub.endpoint;
+        sync();
+        document.addEventListener('visibilitychange', sync);
+        window.addEventListener('pagehide', hide);
+      })
+      .catch(() => {});
+
+    return () => {
+      stopped = true;
+      if (timer) clearInterval(timer);
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('pagehide', hide);
+      report(false);
+    };
+  }, [userId]);
 }

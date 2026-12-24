@@ -13,7 +13,7 @@ export type Profile = {
   notify_level: NotifyLevel;
 };
 
-export type ProfileUpdate = Partial<Pick<Profile, 'full_name' | 'avatar_url' | 'phone' | 'notify_level'>> & { notify_nearby?: boolean };
+export type ProfileUpdate = Partial<Pick<Profile, 'full_name' | 'avatar_url' | 'phone' | 'notify_level'>> & { notify_nearby?: boolean; notify_new_nearby?: boolean };
 
 async function myId(): Promise<string> {
   const user = await currentUser();
@@ -52,4 +52,40 @@ export async function uploadAvatar(uri: string, mimeType = 'image/jpeg'): Promis
   const url = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
   await updateMyProfile({ avatar_url: url });
   return url;
+}
+
+// ---------- כתובת בית ותנאי שימוש ----------
+// כתובת הבית נבחרת מההצעות של Google. ממנה המערכת יודעת על עמדות חדשות ליד הבית, בלי שירותי מיקום.
+export type Home = { address: string; place_id: string; lat: number; lng: number };
+
+export async function getMyHome(): Promise<Home | null> {
+  const id = await myId();
+  const { data, error } = await supabase.from('user_homes').select('address, place_id, lat, lng').eq('user_id', id).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function setMyHome(home: Home): Promise<void> {
+  const { error } = await supabase.rpc('set_my_home', { p_address: home.address, p_place_id: home.place_id, p_lat: home.lat, p_lng: home.lng });
+  if (error) throw new Error('לא הצלחנו לשמור את הכתובת. נסו שוב.');
+  put('onboarding', null);
+}
+
+export async function acceptTerms(): Promise<void> {
+  const { error } = await supabase.rpc('accept_terms');
+  if (error) throw new Error('לא הצלחנו לשמור את האישור. נסו שוב.');
+}
+
+// מה חסר למשתמש מחובר: כתובת בית, אישור תנאים, או כלום.
+// אם המסד עוד לא עודכן (העמודות לא קיימות), לא חוסמים את האפליקציה.
+export type OnboardingState = { needsHome: boolean; needsTerms: boolean };
+
+export async function getOnboardingState(): Promise<OnboardingState> {
+  const id = await myId();
+  const [profile, home] = await Promise.all([
+    supabase.from('profiles').select('terms_accepted_at').eq('id', id).single(),
+    supabase.from('user_homes').select('user_id').eq('user_id', id).maybeSingle(),
+  ]);
+  if (profile.error || home.error) return { needsHome: false, needsTerms: false };
+  return { needsHome: !home.data, needsTerms: !profile.data.terms_accepted_at };
 }

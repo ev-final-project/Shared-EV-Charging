@@ -4,6 +4,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { TERMS_TEXT } from '@/components/TermsCheckbox';
 import { Icon, Message, colors, radius } from '@/components/ui';
 import { CHAT_STATUSES, ChatMessage, QUICK_REPLIES, listMessages, sendMessage, subscribeToChat } from '@/lib/charging/chat';
 import { ChargeRequest, STATUS_LABEL, getRequest, subscribeToRequests, timeText } from '@/lib/charging/requests';
@@ -74,6 +75,7 @@ export default function ChatScreen() {
           {request.window_start && request.window_end ? ` · חלון ${timeText(request.window_start)}–${timeText(request.window_end)}` : ''}
         </Text>
       </View>
+      <Text style={s.notice}>{TERMS_TEXT}</Text>
 
       <FlatList
         ref={list}
@@ -134,6 +136,7 @@ export default function ChatScreen() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   status: { paddingHorizontal: 16, paddingVertical: 8, backgroundColor: colors.primarySoft, alignItems: 'center' },
+  notice: { fontSize: 12, color: colors.muted, textAlign: 'center', paddingHorizontal: 16, paddingVertical: 6, lineHeight: 17 },
   statusText: { fontSize: 13, fontWeight: '700', color: colors.primaryDark },
   messages: { padding: 16, gap: 8, flexGrow: 1, maxWidth: 640, width: '100%', alignSelf: 'center' },
   empty: { textAlign: 'center', color: colors.muted, fontSize: 14, marginTop: 24 },

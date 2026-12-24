@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text } from 'react-native';
 
+import { useBusy } from '@/components/BusyOverlay';
 import { goBack } from '@/components/nav';
 import { Field, FormScreen, Message, PrimaryButton, styles } from '@/components/ui';
 import { MIN_PASSWORD, friendlyAuthError, validatePassword } from '@/lib/auth';
@@ -13,13 +14,14 @@ export default function NewPasswordScreen() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
+  const busy = useBusy();
 
   async function onSubmit() {
     const invalid = validatePassword(password) ?? (password === confirm ? null : 'הסיסמאות לא תואמות.');
     if (invalid) return setError(invalid);
     setLoading(true);
     setError(null);
-    const { error } = await supabase.auth.updateUser({ password });
+    const { error } = await busy.run(() => supabase.auth.updateUser({ password }), 'שומרים…');
     setLoading(false);
     if (error) return setError(friendlyAuthError(error.message));
     setDone(true);

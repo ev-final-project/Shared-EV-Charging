@@ -3,8 +3,10 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { I18nManager, Platform } from 'react-native';
 
+import { BusyProvider } from '@/components/BusyOverlay';
 import { NotificationsProvider } from '@/components/NotificationsProvider';
-import { clearCache } from '@/lib/cache';
+import { clearCache, put } from '@/lib/cache';
+import { getOnboardingState } from '@/lib/profile';
 import { supabase } from '@/lib/supabase';
 
 export { AppErrorBoundary as ErrorBoundary } from '@/components/AppErrorBoundary';
@@ -72,13 +74,35 @@ export default function RootLayout() {
     else if (session && inAuthGroup) router.replace('/');
   }, [ready, session, segments, router]);
 
+  // מחוברים בלי כתובת בית או בלי אישור תנאים: פעם אחת למסך ההשלמה. נבדק פעם אחת לכל משתמש.
+  const userId = session?.user.id ?? null;
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    getOnboardingState()
+      .then((state) => {
+        if (cancelled) return;
+        put('onboarding', state);
+        if (state.needsHome || state.needsTerms) {
+          router.replace({ pathname: '/onboarding', params: { home: state.needsHome ? '1' : '0', terms: state.needsTerms ? '1' : '0' } });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, router]);
+
   return (
-    <NotificationsProvider userId={session?.user.id ?? null}>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(auth)" />
-        <Stack.Screen name="(driver)" />
-        <Stack.Screen name="(host)" />
-      </Stack>
-    </NotificationsProvider>
+    <BusyProvider>
+      <NotificationsProvider userId={userId}>
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(auth)" />
+          <Stack.Screen name="(driver)" />
+          <Stack.Screen name="(host)" />
+          <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
+        </Stack>
+      </NotificationsProvider>
+    </BusyProvider>
   );
 }

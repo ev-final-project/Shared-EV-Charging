@@ -4,7 +4,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'r
 
 import { NotifyLevelPicker } from '@/components/NotifyLevelPicker';
 import { Message, colors, radius, shadow } from '@/components/ui';
-import { PushState, disablePush, enablePush, getNotifyNearby, getPushState, setNotifyNearby } from '@/lib/push';
+import { PushState, disablePush, enablePush, getNotifyNearby, getNotifyNewNearby, getPushState, setNotifyNearby, setNotifyNewNearby } from '@/lib/push';
 
 const PUSH_NOTE: Partial<Record<PushState, string>> = {
   unsupported: 'הדפדפן או המכשיר הזה לא תומכים בהודעות.',
@@ -16,12 +16,14 @@ const PUSH_NOTE: Partial<Record<PushState, string>> = {
 export default function NotificationSettingsScreen() {
   const [push, setPush] = useState<PushState | null>(null);
   const [nearby, setNearby] = useState<boolean | null>(null);
+  const [newNearby, setNewNearby] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     getPushState().then(setPush).catch(() => setPush('unsupported'));
     getNotifyNearby().then(setNearby);
+    getNotifyNewNearby().then(setNewNearby);
   }, []);
 
   async function togglePush(on: boolean) {
@@ -45,6 +47,17 @@ export default function NotificationSettingsScreen() {
       await setNotifyNearby(on);
     } catch (e) {
       setNearby(!on);
+      setError((e as Error).message);
+    }
+  }
+
+  async function toggleNewNearby(on: boolean) {
+    setError(null);
+    setNewNearby(on);
+    try {
+      await setNotifyNewNearby(on);
+    } catch (e) {
+      setNewNearby(!on);
       setError((e as Error).message);
     }
   }
@@ -77,6 +90,17 @@ export default function NotificationSettingsScreen() {
           <ActivityIndicator color={colors.primary} />
         ) : (
           <Switch value={nearby} onValueChange={toggleNearby} accessibilityLabel="עמדות פנויות לידי" trackColor={{ true: colors.primary }} />
+        )}
+      </View>
+      <View style={[s.group, s.row]}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={s.rowTitle}>עמדה ביתית חדשה ליד הבית</Text>
+          <Text style={s.rowText}>עדכון כשנפתחת עמדה ביתית חדשה עד 5 ק״מ מכתובת הבית שלך. את הכתובת משנים בעריכת הפרופיל.</Text>
+        </View>
+        {newNearby === null ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : (
+          <Switch value={newNearby} onValueChange={toggleNewNearby} accessibilityLabel="עמדה ביתית חדשה ליד הבית" trackColor={{ true: colors.primary }} />
         )}
       </View>
       <Message text={error} />

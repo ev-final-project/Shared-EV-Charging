@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
+import { useBusy } from '@/components/BusyOverlay';
 import { Dialog, dialogStyles } from '@/components/Dialog';
 import { Chip, Icon, Message, PrimaryButton, colors, radius } from '@/components/ui';
 import { PrivateStation, requestCharge } from '@/lib/charging/requests';
@@ -23,6 +24,7 @@ export function RequestChargeDialog({
   onClose: () => void;
   onSent: () => void;
 }) {
+  const busy = useBusy();
   const [minutes, setMinutes] = useState(60);
   const [route, setRoute] = useState<Route | null>(null);
   const [routeFailed, setRouteFailed] = useState(false);
@@ -51,7 +53,7 @@ export function RequestChargeDialog({
     setError(null);
     setSending(true);
     try {
-      const id = await requestCharge(station.id, minutes, etaMinutes, distanceKm);
+      const id = await busy.run(() => requestCharge(station.id, minutes, etaMinutes, distanceKm), 'שולחים את הבקשה…');
       onSent();
       onClose();
       router.push({ pathname: '/profile/request', params: { id } });

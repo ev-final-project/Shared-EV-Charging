@@ -7,6 +7,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useBusy } from '@/components/BusyOverlay';
 import { Dialog, dialogStyles } from '@/components/Dialog';
 import { FormAnswersView } from '@/components/charging/FormAnswersView';
 import { driverArrived } from '@/lib/charging/chat';
@@ -34,6 +35,7 @@ type Place = { address: string; lat: number; lng: number };
 
 export default function RequestScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const overlay = useBusy();
   const [request, setRequest] = useState<ChargeRequest | null>(null);
   const [position, setPosition] = useState<number | null>(null);
   const [place, setPlace] = useState<Place | null>(null);
@@ -73,7 +75,7 @@ export default function RequestScreen() {
     setError(null);
     setBusy(true);
     try {
-      await fn();
+      await overlay.run(fn);
       await load();
     } catch (e) {
       setError((e as Error).message);

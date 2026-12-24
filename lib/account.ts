@@ -2,12 +2,12 @@
 import { currentUser, supabase } from '@/lib/supabase';
 
 // בכל באקט הקבצים שלי נמצאים בתיקייה <user id>/...
-const BUCKETS = ['avatars', 'station-photos', 'verification-docs'];
+const BUCKETS = ['avatars', 'station-photos', 'station-form', 'verification-docs'];
 
 const LAST_ADMIN = 'אתם האדמין היחיד. מנו אדמין נוסף לפני מחיקת החשבון.';
 
 // כל הקבצים בתיקייה, כולל תתי-תיקיות (תמונות עמדה נשמרות ב-<user>/<station>/...).
-async function listFiles(bucket: string, folder: string): Promise<string[]> {
+export async function listFiles(bucket: string, folder: string): Promise<string[]> {
   const { data, error } = await supabase.storage.from(bucket).list(folder, { limit: 1000 });
   if (error) throw error;
   const paths: string[] = [];

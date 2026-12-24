@@ -2,9 +2,13 @@ import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Text } from 'react-native';
 
+import { AddressField } from '@/components/AddressField';
 import { AuthSwitch } from '@/components/AuthSwitch';
+import { useBusy } from '@/components/BusyOverlay';
+import { TermsCheckbox } from '@/components/TermsCheckbox';
 import { Field, FormScreen, Message, PrimaryButton, styles } from '@/components/ui';
 import { MIN_PASSWORD, friendlyAuthError, validateEmail, validatePassword } from '@/lib/auth';
+import type { Home } from '@/lib/profile';
 import { supabase } from '@/lib/supabase';
 
 export default function SignUpScreen() {
@@ -12,8 +16,11 @@ export default function SignUpScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [home, setHome] = useState<Home | null>(null);
+  const [terms, setTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const { run } = useBusy();
 
   async function onSubmit() {
     const name = fullName.trim();
@@ -22,15 +29,29 @@ export default function SignUpScreen() {
       (name ? null : 'הזינו שם מלא.') ??
       validateEmail(cleanEmail) ??
       validatePassword(password) ??
-      (password === confirm ? null : 'הסיסמאות לא תואמות.');
+      (password === confirm ? null : 'הסיסמאות לא תואמות.') ??
+      (home ? null : 'בחרו את כתובת הבית מתוך ההצעות של Google.') ??
+      (terms ? null : 'כדי להירשם צריך לאשר את תנאי השימוש.');
     if (invalid) return setError(invalid);
     setLoading(true);
     setError(null);
-    const { error } = await supabase.auth.signUp({
-      email: cleanEmail,
-      password,
-      options: { data: { full_name: name } },
-    });
+    // הכתובת והאישור נשמרים במסד יחד עם יצירת החשבון (handle_new_user).
+    const { error } = await run(() =>
+      supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: {
+          data: {
+            full_name: name,
+            home_address: home!.address,
+            home_place_id: home!.place_id,
+            home_lat: home!.lat,
+            home_lng: home!.lng,
+            terms_accepted: true,
+          },
+        },
+      }),
+    );
     if (error) setError(friendlyAuthError(error.message));
     setLoading(false);
   }
@@ -63,8 +84,9 @@ export default function SignUpScreen() {
         autoComplete="new-password"
         value={confirm}
         onChangeText={setConfirm}
-        onSubmitEditing={onSubmit}
       />
+      <AddressField label="כתובת הבית (לעדכונים על עמדות חדשות לידך)" value={home} onChange={setHome} />
+      <TermsCheckbox checked={terms} onChange={setTerms} />
       <Message text={error} />
       <PrimaryButton title="הרשמה" onPress={onSubmit} loading={loading} />
       <Link href="/sign-in" replace style={styles.link}>

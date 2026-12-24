@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useBusy } from '@/components/BusyOverlay';
 import { EmptyState, Icon, Message, PrimaryButton, colors, radius, shadow } from '@/components/ui';
 import { useCacheValue } from '@/lib/cache';
 import { Profile } from '@/lib/profile';
@@ -20,6 +21,7 @@ const PRESETS = [
 
 export default function HostSettingsScreen() {
   const profile = useCacheValue<Profile>('profile');
+  const busy = useBusy();
   const [arrival, setArrival] = useState<number | null>(null);
   const [saved, setSaved] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
@@ -63,7 +65,7 @@ export default function HostSettingsScreen() {
     setSaving(true);
     setMessage(null);
     try {
-      await saveQueueWeights({ arrival_weight: arrival, charge_weight: 100 - arrival });
+      await busy.run(() => saveQueueWeights({ arrival_weight: arrival, charge_weight: 100 - arrival }), 'שומרים…');
       setSaved(arrival);
       setMessage({ text: 'נשמר. התור של כל העמדות שלך מסודר עכשיו לפי ההגדרה הזו.', kind: 'success' });
     } catch (e) {

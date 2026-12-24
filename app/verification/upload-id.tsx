@@ -4,6 +4,7 @@ import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useBusy } from '@/components/BusyOverlay';
 import { goBack } from '@/components/nav';
 import { FormScreen, Message, PrimaryButton, colors, radius } from '@/components/ui';
 import { HostingStatus, MAX_FILES, PickedDoc, getHostingStatus, pickDocuments, submitRequest } from '@/lib/verification/verification';
@@ -11,6 +12,7 @@ import { HostingStatus, MAX_FILES, PickedDoc, getHostingStatus, pickDocuments, s
 const backToHosting = () => goBack('/hosting');
 
 export default function UploadIdScreen() {
+  const busy = useBusy();
   const [status, setStatus] = useState<HostingStatus | null>(null);
   const [docs, setDocs] = useState<PickedDoc[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +36,7 @@ export default function UploadIdScreen() {
     setError(null);
     setSending(true);
     try {
-      await submitRequest('identity', docs);
+      await busy.run(() => submitRequest('identity', docs), 'שולחים…');
       backToHosting();
     } catch (e) {
       setError((e as Error).message);

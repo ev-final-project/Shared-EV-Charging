@@ -1,5 +1,6 @@
 // ניהול העמדות של הספק: העמדות שלי, פתיחה וסגירה, שעות קבועות, הטופס והגדרות התור.
 // ההרשאות נאכפות במסד הנתונים (רק הבעלים, ורק ספק מאומת להגדרות התור).
+import { listFiles } from '@/lib/account';
 import { currentUser, supabase } from '@/lib/supabase';
 
 export type ManualState = 'auto' | 'open' | 'closed';
@@ -29,6 +30,24 @@ export async function myStations(): Promise<MyStation[]> {
 export async function setManualState(stationId: string, state: ManualState): Promise<void> {
   const { error } = await supabase.rpc('set_station_manual_state', { p_station: stationId, p_state: state });
   if (error) throw new Error(error.message);
+}
+
+// ---------- מחיקת עמדה ----------
+// מחיקה מלאה של עמדה: קודם העמדה במסד (נחסם כשנהג בדרך או מטעין), ואז הקבצים שלה באחסון.
+// במסד נמחקים איתה גם המיקום, השעות, הטופס, הבקשות, הצ'אטים וההיסטוריה.
+// הקבצים אחרי המסד, כדי שמחיקה שנחסמה לא תמחק תמונות. ההרשאה לאחסון לפי תיקיית הבעלים, ולכן עובדת גם אחרי.
+export async function deleteStation(stationId: string): Promise<void> {
+  const user = await currentUser();
+  if (!user) throw new Error('לא מחוברים.');
+  const { error } = await supabase.rpc('delete_station', { p_id: stationId });
+  if (error) {
+    if (error.message.includes('station busy')) throw new Error('נהג בדרך לעמדה או מטעין בה עכשיו. אפשר למחוק אחרי שהטעינה תסתיים.');
+    throw new Error('העמדה לא נמחקה. נסו שוב.');
+  }
+  for (const bucket of ['station-photos', 'station-form']) {
+    const paths = await listFiles(bucket, `${user.id}/${stationId}`).catch(() => [] as string[]);
+    if (paths.length) await supabase.storage.from(bucket).remove(paths);
+  }
 }
 
 // ---------- שעות קבועות ----------

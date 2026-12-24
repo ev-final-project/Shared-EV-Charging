@@ -5,9 +5,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
+import { useBusy } from '@/components/BusyOverlay';
+import { Dialog, dialogStyles } from '@/components/Dialog';
 import { stationState } from '@/components/hosting/HostStations';
 import { Chip, Field, Icon, Message, PrimaryButton, colors, radius, shadow } from '@/components/ui';
-import { put } from '@/lib/cache';
+import { peek, put } from '@/lib/cache';
 import {
   DayHours,
   FormAnswer,
@@ -16,6 +18,7 @@ import {
   MyStation,
   WEEKDAYS,
   deleteAnswer,
+  deleteStation,
   formPhotoUrl,
   getAnswers,
   getHours,
@@ -67,6 +70,9 @@ export default function ManageStationScreen() {
         <View style={[s.state, { backgroundColor: state.soft }]}>
           <Text style={[s.stateText, { color: state.color }]}>{state.text}</Text>
         </View>
+        {station.status === 'active' && !station.form_complete ? (
+          <Message text="נהגים לא יכולים לבקש לטעון כאן עד שתענו על כל שאלות החובה (*) ב״הטופס לנהגים״ למטה, ותשמרו." />
+        ) : null}
         <PrimaryButton
           title={station.waiting ? `לתור של העמדה (${station.waiting} ממתינים)` : 'לתור של העמדה'}
           icon={{ ios: 'person.3.fill', android: 'groups', web: 'groups' }}
@@ -77,7 +83,59 @@ export default function ManageStationScreen() {
       <OpenClose station={station} onChanged={reload} />
       <HoursEditor stationId={station.id} onSaved={reload} />
       <FormEditor stationId={station.id} onSaved={reload} />
+      <DeleteStation station={station} />
     </ScrollView>
+  );
+}
+
+// ---------- מחיקת העמדה ----------
+// מחיקה מלאה: העמדה נעלמת מהמפה ומהרשימות לכל המשתמשים, יחד עם הבקשות, הצ'אטים וההיסטוריה שלה.
+function DeleteStation({ station }: { station: MyStation }) {
+  const [open, setOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { run } = useBusy();
+
+  async function confirm() {
+    setError(null);
+    setDeleting(true);
+    try {
+      await run(() => deleteStation(station.id), 'מוחקים את העמדה…');
+      put('my-stations', (peek<MyStation[]>('my-stations') ?? []).filter((st) => st.id !== station.id));
+      setOpen(false);
+      router.replace('/stations');
+    } catch (e) {
+      setError((e as Error).message);
+      setDeleting(false);
+    }
+  }
+
+  const close = () => {
+    if (deleting) return;
+    setError(null);
+    setOpen(false);
+  };
+
+  return (
+    <View style={[s.card, s.dangerCard]}>
+      <Text style={s.muted}>מחיקת העמדה היא סופית. היא תוסר מהאפליקציה לכל המשתמשים.</Text>
+      <PrimaryButton
+        title="מחיקת העמדה"
+        variant="danger"
+        icon={{ ios: 'trash.fill', android: 'delete', web: 'delete' }}
+        onPress={() => setOpen(true)}
+      />
+      <Dialog visible={open} title="למחוק את העמדה?" onClose={close}>
+        <Text style={dialogStyles.text}>
+          {`"${station.name}" תימחק לצמיתות ואי אפשר לבטל. יימחקו גם השעות, הטופס, התמונות, וכל הבקשות, הצ׳אטים וההיסטוריה של העמדה, אצלך ואצל הנהגים.`}
+        </Text>
+        {station.waiting ? <Text style={dialogStyles.muted}>{`${station.waiting} נהגים ממתינים בתור. הם יקבלו עדכון שהעמדה הוסרה.`}</Text> : null}
+        {station.is_busy ? <Message text="נהג בדרך לעמדה או מטעין בה עכשיו. אפשר למחוק אחרי שהטעינה תסתיים." /> : null}
+        <Message text={error} />
+        <PrimaryButton title="כן, למחוק לצמיתות" variant="danger" onPress={confirm} loading={deleting} />
+        <PrimaryButton title="ביטול" variant="outline" onPress={close} />
+      </Dialog>
+    </View>
   );
 }
 
@@ -85,12 +143,13 @@ export default function ManageStationScreen() {
 function OpenClose({ station, onChanged }: { station: MyStation; onChanged: () => void }) {
   const [saving, setSaving] = useState<ManualState | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
+  const { run } = useBusy();
 
   async function choose(state: ManualState) {
     setFeedback(null);
     setSaving(state);
     try {
-      await setManualState(station.id, state);
+      await run(() => setManualState(station.id, state));
       onChanged();
     } catch (e) {
       setFeedback({ text: (e as Error).message, kind: 'error' });
@@ -125,6 +184,7 @@ function HoursEditor({ stationId, onSaved }: { stationId: string; onSaved: () =>
   const [days, setDays] = useState<DayDraft[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
+  const { run } = useBusy();
 
   useEffect(() => {
     getHours(stationId)
@@ -155,7 +215,7 @@ function HoursEditor({ stationId, onSaved }: { stationId: string; onSaved: () =>
     }
     setSaving(true);
     try {
-      await saveHours(stationId, hours);
+      await run(() => saveHours(stationId, hours), 'שומרים את השעות…');
       setFeedback({ text: 'השעות נשמרו.', kind: 'success' });
       onSaved();
     } catch (e) {
@@ -211,6 +271,7 @@ function FormEditor({ stationId, onSaved }: { stationId: string; onSaved: () => 
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
+  const { run } = useBusy();
 
   useEffect(() => {
     Promise.all([listQuestions(), getAnswers(stationId)])
@@ -243,7 +304,7 @@ function FormEditor({ stationId, onSaved }: { stationId: string; onSaved: () => 
     }
     setUploading(q.id);
     try {
-      const path = await uploadFormPhoto(stationId, asset.uri, type);
+      const path = await run(() => uploadFormPhoto(stationId, asset.uri, type), 'מעלים תמונה…');
       set(q.id, { photoPath: path, photoUrl: asset.uri });
     } catch (e) {
       setFeedback({ text: (e as Error).message, kind: 'error' });
@@ -257,12 +318,14 @@ function FormEditor({ stationId, onSaved }: { stationId: string; onSaved: () => 
     if (missing.length) return setFeedback({ text: `חובה לענות: ${missing.map((q) => q.text).join(', ')}`, kind: 'error' });
     setSaving(true);
     try {
-      for (const q of questions!) {
-        const d = drafts[q.id];
-        const answer: FormAnswer = { question_id: q.id, answer_text: d?.text.trim() || null, photo_path: d?.photoPath ?? null };
-        if (answer.answer_text || answer.photo_path) await saveAnswer(stationId, answer);
-        else await deleteAnswer(stationId, q.id);
-      }
+      await run(async () => {
+        for (const q of questions!) {
+          const d = drafts[q.id];
+          const answer: FormAnswer = { question_id: q.id, answer_text: d?.text.trim() || null, photo_path: d?.photoPath ?? null };
+          if (answer.answer_text || answer.photo_path) await saveAnswer(stationId, answer);
+          else await deleteAnswer(stationId, q.id);
+        }
+      }, 'שומרים את הטופס…');
       setFeedback({ text: 'הטופס נשמר. נהגים שתאשרו יקבלו אותו יחד עם חלון ההגעה.', kind: 'success' });
       onSaved();
     } catch (e) {
@@ -352,5 +415,6 @@ const s = StyleSheet.create({
     fontSize: 15,
     color: colors.text,
   },
+  dangerCard: { borderWidth: 1, borderColor: '#FECDD3' },
   photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md, backgroundColor: colors.field },
 });

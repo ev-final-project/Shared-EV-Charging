@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
+import { useBusy } from '@/components/BusyOverlay';
 import { DeleteAccountDialog } from '@/components/DeleteAccountDialog';
 import { ListRow, Message, Skeleton, colors, radius, shadow } from '@/components/ui';
 import { useCached } from '@/lib/cache';
@@ -16,6 +17,7 @@ export default function ProfileScreen() {
   const { data: profile, error } = useCached<Profile>('profile', getMyProfile);
   const { data: email } = useCached<string>('email', getEmail);
   const [deleting, setDeleting] = useState(false);
+  const busy = useBusy();
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={s.content}>
@@ -74,7 +76,7 @@ export default function ProfileScreen() {
           icon={{ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }}
           label="התנתקות"
           danger
-          onPress={() => supabase.auth.signOut()}
+          onPress={() => busy.run(() => supabase.auth.signOut(), 'מתנתקים…').catch(() => {})}
         />
         <View style={s.divider} />
         <ListRow

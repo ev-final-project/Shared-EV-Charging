@@ -2,6 +2,7 @@ import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Image, Text } from 'react-native';
 
+import { useBusy } from '@/components/BusyOverlay';
 import { AuthSwitch } from '@/components/AuthSwitch';
 import { Field, FormScreen, Message, PrimaryButton, styles } from '@/components/ui';
 import { friendlyAuthError, validateEmail } from '@/lib/auth';
@@ -12,6 +13,7 @@ export default function SignInScreen() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const busy = useBusy();
 
   async function onSubmit() {
     const cleanEmail = email.trim().toLowerCase();
@@ -19,7 +21,7 @@ export default function SignInScreen() {
     if (invalid) return setError(invalid);
     setLoading(true);
     setError(null);
-    const { error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+    const { error } = await busy.run(() => supabase.auth.signInWithPassword({ email: cleanEmail, password }), 'מתחברים…');
     if (error) setError(friendlyAuthError(error.message));
     setLoading(false);
   }

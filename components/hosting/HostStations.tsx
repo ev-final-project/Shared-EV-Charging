@@ -19,6 +19,8 @@ export function stationState(st: MyStation): { text: string; color: string; soft
   if (st.status !== 'active') return { text: st.status === 'draft' ? 'טיוטה, לא פורסמה' : 'מושבתת', color: '#475467', soft: '#F2F4F7' };
   if (st.is_busy) return { text: 'נהג בדרך או מטעין', color: '#B45309', soft: '#FFF7ED' };
   if (!st.is_open) return { text: st.manual_state === 'closed' ? 'סגורה ידנית' : 'סגורה (לפי השעות)', color: '#475467', soft: '#F2F4F7' };
+  // פתוחה, אבל נהגים לא יכולים לבקש עד שכל שאלות החובה בטופס נענו.
+  if (!st.form_complete) return { text: 'פתוחה, אבל לא מקבלת בקשות: חסרות תשובות בטופס לנהגים', color: '#B45309', soft: '#FFF7ED' };
   return { text: st.manual_state === 'open' ? 'פתוחה ידנית' : 'פתוחה (לפי השעות)', color: colors.primaryDark, soft: colors.primarySoft };
 }
 

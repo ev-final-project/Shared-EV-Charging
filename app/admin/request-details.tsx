@@ -3,6 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useBusy } from '@/components/BusyOverlay';
 import { goBack } from '@/components/nav';
 import { Field, Message, PrimaryButton, colors, radius, shadow } from '@/components/ui';
 import {
@@ -16,6 +17,7 @@ import {
 
 export default function AdminRequestDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const busy = useBusy();
   const [request, setRequest] = useState<VerificationRequest | null>(null);
   const [documents, setDocuments] = useState<{ path: string; url: string }[]>([]);
   const [reason, setReason] = useState('');
@@ -38,7 +40,7 @@ export default function AdminRequestDetailsScreen() {
     setError(null);
     setSaving(true);
     try {
-      await deleteDocuments(request.file_paths);
+      await busy.run(() => deleteDocuments(request.file_paths));
       goBack('/admin/requests');
     } catch {
       setError('ההחלטה נשמרה, אבל המסמכים עוד לא נמחקו. נסו למחוק שוב.');
@@ -52,7 +54,7 @@ export default function AdminRequestDetailsScreen() {
     setError(null);
     setSaving(true);
     try {
-      await reviewRequest(id, approve, reason.trim());
+      await busy.run(() => reviewRequest(id, approve, reason.trim()), 'שומרים את ההחלטה…');
     } catch {
       setSaving(false);
       return setError('ההחלטה לא נשמרה. ייתכן שהבקשה כבר טופלה, או שזו בקשה שלכם.');

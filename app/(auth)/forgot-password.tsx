@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text } from 'react-native';
 
+import { useBusy } from '@/components/BusyOverlay';
 import { BackButton, goBack } from '@/components/nav';
 import { Field, FormScreen, Message, PrimaryButton, styles } from '@/components/ui';
 import { friendlyAuthError, sendPasswordReset, validateEmail } from '@/lib/auth';
@@ -10,6 +11,7 @@ export default function ForgotPasswordScreen() {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const busy = useBusy();
 
   async function onSubmit() {
     const cleanEmail = email.trim().toLowerCase();
@@ -17,7 +19,7 @@ export default function ForgotPasswordScreen() {
     if (invalid) return setError(invalid);
     setLoading(true);
     setError(null);
-    const { error } = await sendPasswordReset(cleanEmail);
+    const { error } = await busy.run(() => sendPasswordReset(cleanEmail));
     if (error) setError(friendlyAuthError(error.message));
     else setSent(true);
     setLoading(false);

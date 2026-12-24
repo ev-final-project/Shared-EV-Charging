@@ -28,7 +28,7 @@ export const canRequest = (s: PrivateStation) => s.is_open && s.accepts_requests
 export function lockReason(s: PrivateStation): string | null {
   if (s.mine) return 'העמדה שלך';
   if (!s.is_open) return 'סגורה עכשיו';
-  if (!s.accepts_requests) return 'עוד לא מקבלת בקשות';
+  if (!s.accepts_requests) return 'הבעלים עוד לא השלים את פרטי העמדה';
   return null;
 }
 

@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { useBusy } from '@/components/BusyOverlay';
 import { Dialog, dialogStyles } from '@/components/Dialog';
 import { Chip, EmptyState, Message, PrimaryButton, colors, radius, shadow } from '@/components/ui';
 import {
@@ -38,6 +39,7 @@ function todayAt(text: string, after?: Date) {
 
 export default function QueueScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const busy = useBusy();
   const [entries, setEntries] = useState<QueueEntry[] | null>(null);
   const [weights, setWeights] = useState<QueueWeights | null>(null);
   const [sort, setSort] = useState<Sort>('score');
@@ -76,7 +78,7 @@ export default function QueueScreen() {
     setError(null);
     setBusyId(entry.id);
     try {
-      await fn();
+      await busy.run(fn);
       await load();
     } catch (e) {
       setError((e as Error).message);
