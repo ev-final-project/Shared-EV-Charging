@@ -147,7 +147,8 @@ export async function stationQueue(stationId: string): Promise<QueueEntry[]> {
   return (data ?? []).map((e: QueueEntry) => ({
     ...e,
     distance_km: Number(e.distance_km),
-    score: e.score === null ? null : Number(e.score),
+    // בשרת הציון הוא עלות (נמוך = ראשון בתור). מציגים עדיפות: 100 פחות העלות, כך שגבוה = עדיף.
+    score: e.score === null ? null : Math.round((100 - Number(e.score)) * 10) / 10,
   }));
 }
 
